@@ -1,8 +1,13 @@
-# FinalDeepData: bộ dữ liệu hoàn chỉnh cho đề tài 4
+# FinalDeepData: bộ dữ liệu Task 3 và code dùng chung
 
-Dự báo PM2.5 Hà Nội (Task 1–2) và đọc chuỗi chữ số viết tay (Task 3). Đóng gói ngày 22/11/2026; thêm bộ Task 3 v3 ngày 25/11/2026; thêm bộ Task 1–2 mở rộng ngày 26/11/2026.
+Gói dữ liệu của nhóm cho Task 3 (đọc chuỗi chữ số viết tay). Lịch sử gói:
+- đóng gói ngày 22/11/2026;
+- thêm bộ v3 (mỗi chuỗi do một người viết) ngày 25/11/2026;
+- khoá bộ 60.000 / 10.000 / 10.000 ảnh ngày 01/12/2026.
 
-Gói gồm bộ dữ liệu gốc của nhóm (giữ nguyên), bản đã làm sạch dùng ngay cho Task 1–2, bộ ảnh Task 3 v3 (mỗi chuỗi do một người viết, bộ chính), script tải số liệu đủ biến, và hai file code dùng chung (đọc dữ liệu, tính chỉ số).
+Gói gồm script sinh ảnh, bộ ảnh v1, v2, v3 và hai file code dùng chung (đọc dữ liệu, tính chỉ số).
+
+**Số liệu Task 1–2** (PM2.5 Hà Nội) không còn nằm trong gói này. Từ 01/12/2026, Task 1–2 dùng dữ liệu và code trong thư mục `task1_2/` ở gốc repo, lấy từ repo của Lam; xem `task1_2/DATA_DICTIONARY.md`.
 
 ## Cấu trúc thư mục
 
@@ -10,121 +15,22 @@ Gói gồm bộ dữ liệu gốc của nhóm (giữ nguyên), bản đã làm s
 FinalDeepData/
 ├── README.md
 ├── common/
-│   ├── data_utils.py                  đọc dữ liệu, cắt cửa sổ trượt, đọc ảnh, mã hoá nhãn
+│   ├── data_utils.py                  đọc ảnh, mã hoá nhãn, tăng cường dữ liệu (còn giữ hàm cắt cửa sổ của Task 1–2 cũ)
 │   └── metrics.py                     R², NSE, MAE, RMSE theo slide chương 2.1 + chỉ số Task 3
-├── task1_2/
-│   ├── hanoi_hourly_2023_2025_v1.csv  DÙNG NGAY cho Task 1–2
-│   ├── columns_units_v1.json          đơn vị từng cột
-│   ├── hanoi_hourly_2022_2026_v2.csv  bản mở rộng 08/2022–10/2026, 19 biến (có hướng gió)
-│   ├── columns_units_2022_2026_v2.json
-│   ├── download_2022_2026.py          tải lại bản mở rộng (gọi download_openmeteo.py, chỉ đổi khoảng thời gian)
-│   ├── download_openmeteo.py          script tải của nhóm: ERA5, độ cao 19 m như v1 (sửa ngày 26/11/2026)
-│   └── original/                      nguyên trạng của nhóm
-│       ├── gop_csv.py
-│       ├── hanoi_weather_air_quality.csv
-│       └── raw data/                  2 file Open-Meteo gốc
 └── task3/
     ├── generate_data.py, check_data.py   nguyên trạng của nhóm (sinh bản v1)
     ├── generate_data_v2.py               sinh bản v2
     ├── generate_data_v3.py               sinh bản v3: mỗi chuỗi do một người viết (BỘ CHÍNH)
     ├── check_writers.py                  đếm số người viết trong từng ảnh của v1, v2, v3
+    ├── task3_dataset_lock.json           bộ dữ liệu đã khoá cho mọi lần train sau
     └── data/
         ├── raw/                          mnist.npz + 2 file nhãn mở rộng của QMNIST (mã người viết)
         ├── mnist_sequences_v1/           20.000 / 2.000 / 2.000 ảnh, bản của nhóm, giữ nguyên
         ├── mnist_sequences_v2/           20.000 / 2.000 / 2.000 ảnh, bản khó hơn (chỉ để so sánh)
-        └── mnist_sequences_v3/           20.000 / 2.000 / 2.000 ảnh, mỗi chuỗi do một người viết
+        ├── mnist_sequences_v3/           20.000 / 2.000 / 2.000 ảnh, mỗi chuỗi do một người viết
+        ├── mnist_sequences_v3_big/       60.000 ảnh train; validation và test như v3
+        └── mnist_sequences_v3_60k_10k_10k/   60.000 / 10.000 / 10.000 ảnh: bộ đã khoá
 ```
-
-## Bản mở rộng cho Task 1–2 (08/2022–10/2026)
-
-`task1_2/hanoi_hourly_2022_2026_v2.csv` có 37.272 giờ, từ 01/08/2022 đến 31/10/2026, giờ Việt Nam (GMT+7), cùng hai điểm lưới như v1.
-- **Số liệu ô nhiễm có từ 7 giờ ngày 4/8/2022.** 79 giờ đầu trống số liệu ô nhiễm, vì CAMS chưa có số; bỏ các giờ này trước khi dùng.
-- **Biến thêm so với v1:**
-  - khí tượng: `dew_point_2m`, `cloud_cover`, `wind_direction_10m` (hướng gió), `wind_gusts_10m`, `shortwave_radiation`;
-  - không khí: `carbon_monoxide`, `sulphur_dioxide`, `ozone`, `dust`, `aerosol_optical_depth`.
-- **Khớp với v1:** ở những giờ trùng nhau (2023–2025), 9 cột chung khớp hoàn toàn với `hanoi_hourly_2023_2025_v1.csv`.
-- **Cột `split`** do script ghi theo mốc cũ: 2026 bị tính vào test. Notebook `02_task1_model.ipynb` tự chia lại tập, và tách riêng 01–10/2026 để kiểm tra thêm.
-
-Tải lại (cần Internet, không cần API key):
-
-```
-python FinalDeepData/task1_2/download_2022_2026.py
-```
-
-**Cả nhóm dùng chung một bộ số liệu.** Ở những giờ trùng nhau, ba nguồn dưới đây giống nhau từng giá trị:
-- `hanoi_hourly_2023_2025_v1.csv`;
-- `hanoi_hourly_2022_2026_v2.csv`;
-- số liệu do `download_openmeteo.py` tải về.
-
-Nên đọc thẳng các file CSV này thay vì tự tải lại. Ai tự viết code tải riêng thì phải gửi đúng các tham số như `download_openmeteo.py`:
-- khí tượng (Historical Weather API): ô lưới 21,00°N 105,75°E, `models=era5`, `elevation=19`;
-- không khí (Air Quality API): ô lưới 21,00°N 105,90°E, dữ liệu CAMS Global;
-- giờ GMT+7 (`timezone=Asia/Bangkok`). Nếu lấy giờ UTC thì cộng 7 giờ trước khi ghép với các file trên.
-
-Tham số `elevation` quyết định cách API hiệu chỉnh áp suất và nhiệt độ theo độ cao. Nếu không ghi, API tự lấy độ cao theo toạ độ yêu cầu. Vì vậy đổi toạ độ là số liệu đổi theo, dù vẫn rơi vào cùng ô lưới.
-
-Ví dụ, yêu cầu tại 21,03°N 105,85°E (trung tâm Hà Nội) vẫn rơi vào hai ô lưới trên, nhưng API dùng độ cao 24 m:
-- áp suất thấp hơn khoảng 0,57 hPa ở mọi giờ;
-- độ ẩm lệch 1% ở 0,4% số giờ.
-
-Thêm `elevation=19` thì trùng hoàn toàn.
-
-**`download_openmeteo.py` đã sửa ngày 26/11/2026.** Bản trước không gửi `models=era5` và `elevation=19` khi tải khí tượng:
-- Thiếu `models=era5`, Open-Meteo trả về mô hình mặc định ở một ô lưới khác (20,98°N 105,79°E). Khi đó nhiệt độ lệch tới 8 °C và gió lệch tới 26 km/h so với v1.
-- Thiếu `elevation=19`, API dùng độ cao 13 m. Khi đó áp suất lệch khoảng 0,7 hPa, và nhiệt độ lệch 0,1 °C ở một số giờ.
-
-Hướng gió là góc 0–360°, nên đổi sang hai thành phần u, v (hoặc sin, cos) trước khi đưa vào mô hình, vì 359° và 1° thực ra rất gần nhau.
-
-## Task 1–2: chuỗi thời gian Hà Nội
-
-`task1_2/hanoi_hourly_2023_2025_v1.csv` có đúng số liệu của file `hanoi_weather_air_quality.csv` của nhóm. Chỉ khác hai điểm: tên cột bỏ phần đơn vị, và có thêm cột `split`.
-
-- 26.304 dòng theo giờ, từ 01/01/2023 00:00 đến 31/12/2025 23:00, giờ GMT+7. Không thiếu giờ, không trùng, không ô trống.
-- `pred_column` = `pm2_5`, bước thời gian 1 giờ.
-
-| Cột | Đơn vị | Nguồn |
-| --- | --- | --- |
-| `time` | giờ GMT+7 | |
-| `temperature_2m` | °C | Historical Weather API, điểm lưới 21,00°N 105,75°E |
-| `relative_humidity_2m` | % | như trên |
-| `surface_pressure` | hPa | như trên |
-| `wind_speed_10m`, `wind_speed_100m` | km/h | như trên |
-| `precipitation` | mm, tổng của giờ trước đó | như trên |
-| `pm10`, `pm2_5`, `nitrogen_dioxide` | µg/m³ | Air Quality API (mô hình CAMS), điểm lưới 21,00°N 105,90°E |
-| `split` | `train` / `validation` / `test` | chia theo thời gian |
-
-**Chia tập:** train 2023–2024 (17.544 dòng), validation 01–06/2025 (4.344 dòng), test 07–12/2025 (4.416 dòng, có mùa đông cuối năm).
-
-**Mốc cần thắng (persistence, lấy PM2.5 hiện tại làm dự báo) trên tập test:**
-
-| | R² | NSE | MAE (µg/m³) | RMSE (µg/m³) |
-| --- | --- | --- | --- | --- |
-| Task 1, dự báo 2 giờ tới | 0,779 | 0,765 | 10,0 | 15,6 |
-| Task 2, gộp chung 5 bước | 0,603 | 0,553 | 13,6 | 21,5 |
-
-Với Task 2, NSE theo từng bước 1 → 5 giờ tới lần lượt là 0,925 / 0,765 / 0,568 / 0,357 / 0,148.
-
-**Lưu ý khi viết báo cáo:**
-- Hai điểm lưới cách nhau khoảng 15,6 km: mỗi API trả về ô lưới gần nhất của mô hình riêng.
-- PM2.5 là số của mô hình khí quyển CAMS, không phải số đo tại trạm. Trung bình theo tháng chỉ dao động 39–55 µg/m³, mùa đông không cao hẳn như số đo trạm thường thấy.
-- Số theo giờ có biến động thật: dựng lại PM2.5 từ các mốc 3 giờ (nội suy tuyến tính hoặc spline) sai 3,6–4,3 µg/m³, nên không phải số nội suy. Dùng bước 1 giờ là ổn.
-
-**Đọc dữ liệu và cắt cửa sổ:**
-
-```python
-import sys; sys.path.append("FinalDeepData/common")
-from data_utils import load_hourly, make_windows
-
-df = load_hourly("FinalDeepData/task1_2/hanoi_hourly_2023_2025_v1.csv")
-features = [c for c in df.columns if c != "split"]
-
-task1 = make_windows(df, features, "pm2_5", lookback=48, horizons=(2,))          # 10:00 -> 12:00
-task2 = make_windows(df, features, "pm2_5", lookback=48, horizons=(1, 2, 3, 4, 5))
-X_train = task1["X"][task1["split"] == "train"]   # (17495, 48, 9)
-y_train = task1["y"][task1["split"] == "train"]   # (17495, 1)
-```
-
-Mẫu có nhãn nằm vắt qua hai tập (ngay chỗ giáp ranh) bị bỏ. Đầu vào được phép lấy số của tập trước, vì đó là quá khứ. Chuẩn hoá phải fit trên tập train rồi mới áp cho validation và test.
 
 ## Task 3: ảnh chuỗi chữ số viết tay
 
@@ -185,12 +91,16 @@ decode_tokens([2, 0, 3, 6, 9, 12])                   # -> "20369"
 
 Sinh lại hoặc sinh bộ lớn hơn (chạy trong thư mục `task3`, khoảng 20 giây cho mỗi 24.000 ảnh): `python generate_data_v3.py` (bộ chính) và `python generate_data_v3.py --out data/mnist_sequences_v3_big --train 60000` (60.000 ảnh train; 20.000 ảnh train đầu, validation và test trùng v3). Seed, tham số, số người viết và phiên bản thư viện nằm trong `generation_config.json`. Ảnh chỉ trùng từng pixel khi sinh bằng cùng phiên bản Pillow; bộ trong gói được sinh bằng NumPy 2.5 và Pillow 13.
 
+**Bộ đã khoá (60.000 / 10.000 / 10.000 ảnh).**
+- Sinh bằng `python generate_data_v3.py --out data/mnist_sequences_v3_60k_10k_10k --train 60000 --validation 10000 --test 10000`, mất khoảng 75 giây.
+- `task3_dataset_lock.json` ghi kích thước, seed, phiên bản thư viện và mã SHA-256 của ảnh và nhãn từng tập. File này cũng lưu đường học đã dùng để chọn lượng train.
+- `task3_model.py` mặc định chỉ train trên bộ này.
+
 ## Tính chỉ số
 
 ```python
 import metrics
-metrics.regression_report(y_true, y_pred)   # Task 1: {"R2", "NSE", "MAE", "RMSE"}
-metrics.seq2seq_report(Y_true, Y_pred)      # Task 2, mảng (N, 5): theo từng bước + gộp chung
+metrics.regression_report(y_true, y_pred)               # {"R2", "NSE", "MAE", "RMSE"} cho hai dãy số
 metrics.digit_level_report(true_strs, pred_strs)        # Task 3, cách B
 metrics.numeric_report_by_length(true_strs, pred_strs)  # Task 3, cách A
 metrics.sequence_accuracy(true_strs, pred_strs), metrics.cer(true_strs, pred_strs)
@@ -200,13 +110,6 @@ Không dùng `sklearn.metrics.r2_score` cho cột R²: hàm đó tính 1 − SSE
 
 ## Đã kiểm tra những gì
 
-- **Task 1–2:**
-  - File gộp của nhóm khớp từng giá trị với hai file gốc.
-  - Chuỗi liền mạch theo giờ, không trùng, không ô trống.
-  - Số theo giờ không phải số nội suy (xem lưu ý ở trên).
-  - Script tải đã sửa (26/11/2026):
-    - `download_openmeteo.py` chạy mặc định cho 2023–2025 khớp từng giá trị với v1 ở 9 cột chung, và với bản mở rộng ở cả 19 biến;
-    - `download_2022_2026.py` tải lại ra đúng từng byte file mở rộng và 10 file gốc.
 - **Task 3 v1:**
   - Dựng lại 300 ảnh đầu của mỗi tập bằng script của nhóm với cùng seed: giống hệt cả nhãn lẫn từng pixel.
   - Nguồn train và validation không trùng nhau.
@@ -218,6 +121,10 @@ Không dùng `sklearn.metrics.r2_score` cho cột R²: hàm đó tính 1 − SSE
   - ảnh MNIST nguồn đúng chữ số của nhãn, không ảnh nguồn nào dùng hai lần trong cùng một ảnh;
   - không người viết nào xuất hiện ở hai tập;
   - 20.000 ảnh train đầu, validation và test của bộ lớn trùng từng pixel với v3.
+- **Bộ đã khoá 60k / 10k / 10k:**
+  - 60.000 ảnh train trùng từng byte với `v3_big`;
+  - 2.000 ảnh validation và test đầu trùng từng byte với `v3`;
+  - test 10.000 ảnh có đủ 297 người viết của MNIST-test.
 - **v1, v2 chạy lại** (`check_writers.py`): nhãn và từng pixel của cả 48.000 ảnh trùng bản gốc (với Pillow 10.4); 0 ảnh có mọi chữ số cùng một người viết.
 - **`data_utils` và `metrics`:**
   - Căn chỉnh cửa sổ đúng trên 200 mẫu ngẫu nhiên; mã hoá rồi giải mã lại nhãn đúng; phần đệm ảnh toàn số 0.
@@ -225,7 +132,6 @@ Không dùng `sklearn.metrics.r2_score` cho cột R²: hàm đó tính 1 − SSE
 
 ## Ghi nguồn
 
-- Open-Meteo, Historical Weather API và Air Quality API. Trang tài liệu yêu cầu ghi nguồn Open-Meteo và nhà cung cấp dữ liệu CAMS.
 - MNIST: LeCun, Y., Bottou, L., Bengio, Y., Haffner, P. (1998). Gradient-based learning applied to document recognition. *Proceedings of the IEEE*, 86(11).
 - QMNIST (mã người viết): Yadav, C., Bottou, L. (2019). Cold case: the lost MNIST digits. *Advances in Neural Information Processing Systems 32*. https://github.com/facebookresearch/qmnist (giấy phép BSD).
 - Bộ v2 sinh bằng `task3/generate_data_v2.py` với seed 2027 (train), 2028 (validation), 2029 (test).

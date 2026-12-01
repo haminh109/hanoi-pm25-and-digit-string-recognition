@@ -1,0 +1,72 @@
+{
+  "data": "v3_60k_10k_10k",
+  "folder": "FinalDeepData/task3/data/mnist_sequences_v3_60k_10k_10k",
+  "train_size": 60000,
+  "validation_size": 10000,
+  "test_size": 10000,
+  "generate_command": "python generate_data_v3.py --out data/mnist_sequences_v3_60k_10k_10k --train 60000 --validation 10000 --test 10000",
+  "seeds": {
+    "train": 2031,
+    "validation": 2032,
+    "test": 2033
+  },
+  "writer_split_seed": 2030,
+  "library_versions": {
+    "numpy": "2.5.5",
+    "pillow": "13.0.0"
+  },
+  "sha256": {
+    "train": "498dc25912fcbdfa181cfdbf348248338d388779c93b60dca2923e5456130118",
+    "validation": "ef0898cbf1b1105aa7fd1b26df84f2cc7415852ad09ed1700c769a1f75078751",
+    "test": "52f2f8ca7834e9d795d077e4d19acc26e7f7ef93cd130f67fb8cdceacca4b370"
+  },
+  "locked_on": "2026-12-01",
+  "cach_chon": "Validation và test cố định 10.000 ảnh mỗi tập; chỉ đổi lượng train (N ảnh đầu của bộ 60.000). Chọn N có val_seq_acc cao nhất; test chỉ để báo cáo, không dùng để chọn.",
+  "ghi_chu": "Mỗi N chạy một lần (seed 42). 40.000 và 60.000 ảnh chênh nhau 0,3 điểm trên validation, trong mức dao động giữa các seed; validation chọn 60.000 ảnh.",
+  "duong_hoc": [
+    {
+      "n_train": 10000,
+      "so_epoch": 30,
+      "epoch_tot_nhat": 27,
+      "phut": 22.3,
+      "val_seq_acc": 0.9176,
+      "test_seq_acc": 0.9316,
+      "test_cer": 0.0141,
+      "test_R2_B": 0.9604,
+      "test_NSE_B": 0.96
+    },
+    {
+      "n_train": 20000,
+      "so_epoch": 21,
+      "epoch_tot_nhat": 16,
+      "phut": 27.0,
+      "val_seq_acc": 0.9308,
+      "test_seq_acc": 0.9442,
+      "test_cer": 0.0111,
+      "test_R2_B": 0.9687,
+      "test_NSE_B": 0.9685
+    },
+    {
+      "n_train": 40000,
+      "so_epoch": 30,
+      "epoch_tot_nhat": 25,
+      "phut": 69.8,
+      "val_seq_acc": 0.9443,
+      "test_seq_acc": 0.955,
+      "test_cer": 0.0088,
+      "test_R2_B": 0.9755,
+      "test_NSE_B": 0.9753
+    },
+    {
+      "n_train": 60000,
+      "so_epoch": 15,
+      "epoch_tot_nhat": 10,
+      "phut": 50.8,
+      "val_seq_acc": 0.9472,
+      "test_seq_acc": 0.9525,
+      "test_cer": 0.0095,
+      "test_R2_B": 0.9715,
+      "test_NSE_B": 0.9713
+    }
+  ]
+}

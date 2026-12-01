@@ -1,7 +1,9 @@
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 import keras
 import numpy as np
@@ -9,7 +11,8 @@ import pandas as pd
 from keras import layers, ops
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--data", default="v3", choices=["v3", "v3_big", "v2"])  # v3: mỗi chuỗi do một người viết
+parser.add_argument("--data", default="locked", choices=["locked", "v3", "v3_big", "v3_60k_10k_10k", "v2"])
+parser.add_argument("--train-size", type=int, default=0)  # 0: dùng hết ảnh train; N: dùng N ảnh train đầu
 parser.add_argument("--seed", type=int, default=42)
 parser.add_argument("--epochs", type=int, default=30)
 args = parser.parse_args()
@@ -20,17 +23,46 @@ sys.path.insert(0, str(root / "FinalDeepData" / "common"))  # data_utils.py, met
 import metrics
 from data_utils import BOS, PAD, VOCAB_SIZE, augment, decode_tokens, encode_labels, load_task3
 data_dir = root / "FinalDeepData" / "task3" / "data"
+lock_path = root / "FinalDeepData" / "task3" / "task3_dataset_lock.json"  # bộ dữ liệu đã khoá cho mọi lần train
+lock = None
+if args.data == "locked":  # mặc định: chỉ train trên bộ đã khoá
+    if not lock_path.exists():
+        sys.exit(f"Chua co {lock_path.name}. Chon bo du lieu bang --data (vi du --data v3).")
+    lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    if args.train_size not in (0, lock["train_size"]):
+        sys.exit(f"Bo da khoa dung {lock['train_size']} anh train, khong doi duoc bang --train-size.")
+    args.data, args.train_size = lock["data"], lock["train_size"]
 train_dir = data_dir / f"mnist_sequences_{args.data}"
 eval_dir = data_dir / f"mnist_sequences_{args.data.replace('_big', '')}"  # v3_big: validation, test của v3
-save_path = root / "checkpoints" / f"task3_model_{args.data}_seed{args.seed}"
+size_tag = f"_n{args.train_size}" if args.train_size else ""
+save_path = root / "checkpoints" / f"task3_model_{args.data}{size_tag}_seed{args.seed}"
 
 # 1. Load the dataset
-for folder, n in [(eval_dir, "20000"), (train_dir, "60000")]:  # chưa có bộ v3: sinh bằng script của nhóm
-    if folder.name.startswith("mnist_sequences_v3") and not folder.exists():
-        subprocess.run([sys.executable, data_dir.parent / "generate_data_v3.py", "--out", folder, "--train", n], check=True)
+GENERATE = {"v3": ["--train", "20000"], "v3_big": ["--train", "60000"],  # tham số của generate_data_v3.py
+            "v3_60k_10k_10k": ["--train", "60000", "--validation", "10000", "--test", "10000"]}
+for name in {args.data, args.data.replace("_big", "")}:  # chưa có bộ v3: sinh bằng script của nhóm
+    folder = data_dir / f"mnist_sequences_{name}"
+    if name in GENERATE and not folder.exists():
+        subprocess.run([sys.executable, data_dir.parent / "generate_data_v3.py", "--out", folder, *GENERATE[name]],
+                       check=True)
 X_train, y_train = load_task3(train_dir, "train")  # ảnh uint8 (N, 32, 256), nhãn là chuỗi chữ số
+if args.train_size:  # N ảnh train đầu: mỗi tập sinh tuần tự theo seed riêng nên N ảnh đầu luôn giống nhau
+    X_train, y_train = X_train[:args.train_size], y_train[:args.train_size]
 X_val, y_val = load_task3(eval_dir, "validation")
 X_test, y_test = load_task3(eval_dir, "test")
+
+
+def fingerprint(X, labels):  # mã SHA-256 của ảnh và nhãn: dữ liệu đổi dù chỉ một pixel là mã đổi
+    h = hashlib.sha256(np.ascontiguousarray(X).tobytes())
+    h.update("\n".join(labels).encode("utf-8"))
+    return h.hexdigest()
+
+
+if lock is not None:  # kiểm tra đúng là bộ đã khoá trước khi train
+    for split, X, y in [("train", X_train, y_train), ("validation", X_val, y_val), ("test", X_test, y_test)]:
+        if fingerprint(X, y) != lock["sha256"][split]:
+            sys.exit(f"Tap {split} khac bo da khoa (sinh lai bang phien ban Pillow khac?). Xem {lock_path.name}.")
+    print(f"Dung bo da khoa: {args.data}, {args.train_size} anh train")
 dec_in_train, dec_out_train = encode_labels(y_train)  # <bos> d1..dn <pad>..  và  d1..dn <eos> <pad>..
 dec_in_val, dec_out_val = encode_labels(y_val)
 print(f"Train {X_train.shape}, validation {X_val.shape}, test {X_test.shape}")
@@ -159,8 +191,10 @@ checkpoint = keras.callbacks.ModelCheckpoint(
     f"{save_path}.weights.h5", monitor="val_seq_acc", mode="max", save_best_only=True, save_weights_only=True)
 early_stop = keras.callbacks.EarlyStopping(monitor="val_seq_acc", mode="max", patience=5)
 reduce_lr = keras.callbacks.ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=2, min_lr=1e-5)
+start = time.time()
 history = model.fit(train_data, validation_data=((X_val, dec_in_val), dec_out_val), epochs=args.epochs,
                     callbacks=[checkpoint, early_stop, reduce_lr], verbose=2).history
+train_minutes = (time.time() - start) / 60
 model.load_weights(f"{save_path}.weights.h5")
 
 # 5. Evaluate test set
@@ -171,8 +205,10 @@ by_length = {n: {"n_images": int(np.sum(lengths == n)), "seq_acc": correct[lengt
              for n, r in metrics.numeric_report_by_length(y_test, y_pred).items()}  # cách A: coi chuỗi là số
 report = pd.DataFrame.from_dict(by_length, orient="index").rename_axis("length")
 print(report.to_string(float_format="{:,.4f}".format))
+pd.DataFrame({"label": y_test, "pred": y_pred}).to_csv(f"{save_path}_test_predictions.csv", index=False)
 val_acc = history["val_seq_acc"]
-results = {"data": args.data, "seed": args.seed, "best_val_seq_acc": max(val_acc),
+results = {"data": args.data, "seed": args.seed, "n_train": len(X_train), "n_validation": len(X_val),
+           "n_test": len(X_test), "train_minutes": train_minutes, "best_val_seq_acc": max(val_acc),
            "best_epoch": int(np.argmax(val_acc)) + 1,
            "test_seq_acc": metrics.sequence_accuracy(y_test, y_pred), "test_cer": metrics.cer(y_test, y_pred),
            "test_len_acc": np.mean([len(p) for p in y_pred] == lengths),
