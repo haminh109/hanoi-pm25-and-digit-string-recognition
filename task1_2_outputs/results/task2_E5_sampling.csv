@@ -1,0 +1,10 @@
+mô hình,tập,R2,NSE,MAE,RMSE
+Seq2Seq GRU + Attention,val,0.848 ± 0.003,0.846 ± 0.002,7.950 ± 0.080,12.527 ± 0.079
+Seq2Seq GRU + Attention,test,0.816 ± 0.005,0.806 ± 0.006,8.771 ± 0.160,14.135 ± 0.227
+Seq2Seq GRU + Attention,test2026,0.801 ± 0.005,0.799 ± 0.005,8.240 ± 0.163,13.477 ± 0.177
+"Seq2Seq + Att, scheduled sampling 25 %",val,0.849 ± 0.004,0.843 ± 0.004,8.056 ± 0.083,12.635 ± 0.142
+"Seq2Seq + Att, scheduled sampling 25 %",test,0.815 ± 0.011,0.800 ± 0.019,8.963 ± 0.329,14.361 ± 0.697
+"Seq2Seq + Att, scheduled sampling 25 %",test2026,0.800 ± 0.007,0.793 ± 0.010,8.392 ± 0.201,13.664 ± 0.337
+"Seq2Seq + Att, scheduled sampling 50 %",val,0.849 ± 0.001,0.844 ± 0.005,8.112 ± 0.127,12.581 ± 0.213
+"Seq2Seq + Att, scheduled sampling 50 %",test,0.817 ± 0.006,0.801 ± 0.015,8.948 ± 0.242,14.317 ± 0.551
+"Seq2Seq + Att, scheduled sampling 50 %",test2026,0.798 ± 0.007,0.791 ± 0.011,8.449 ± 0.212,13.727 ± 0.373

@@ -1,0 +1,19 @@
+mô hình,tập,R2,NSE,MAE,RMSE
+Giữ nguyên giá trị hiện tại,val,0.681,0.650,11.638,18.878
+Giữ nguyên giá trị hiện tại,test,0.603,0.553,13.584,21.485
+Giữ nguyên giá trị hiện tại,test2026,0.594,0.541,12.097,20.348
+Cùng giờ hôm trước,val,0.274,0.045,21.953,31.179
+Cùng giờ hôm trước,test,0.286,0.069,21.161,30.993
+Cùng giờ hôm trước,test2026,0.368,0.214,18.282,26.621
+Hồi quy tuyến tính,val,0.811,0.809,8.708,13.939
+Hồi quy tuyến tính,test,0.801,0.792,9.101,14.638
+Hồi quy tuyến tính,test2026,0.760,0.757,9.023,14.798
+Encoder–Decoder RepeatVector (code mẫu),val,0.847 ± 0.003,0.828 ± 0.003,8.747 ± 0.135,13.241 ± 0.112
+Encoder–Decoder RepeatVector (code mẫu),test,0.817 ± 0.005,0.780 ± 0.013,9.607 ± 0.259,15.079 ± 0.450
+Encoder–Decoder RepeatVector (code mẫu),test2026,0.796 ± 0.005,0.769 ± 0.006,9.023 ± 0.118,14.425 ± 0.174
+Seq2Seq GRU,val,0.851 ± 0.003,0.846 ± 0.006,7.938 ± 0.138,12.527 ± 0.261
+Seq2Seq GRU,test,0.820 ± 0.011,0.806 ± 0.021,8.786 ± 0.339,14.119 ± 0.770
+Seq2Seq GRU,test2026,0.797 ± 0.005,0.790 ± 0.010,8.384 ± 0.181,13.748 ± 0.328
+Seq2Seq GRU + Attention,val,0.848 ± 0.003,0.846 ± 0.002,7.950 ± 0.080,12.527 ± 0.079
+Seq2Seq GRU + Attention,test,0.816 ± 0.005,0.806 ± 0.006,8.771 ± 0.160,14.135 ± 0.227
+Seq2Seq GRU + Attention,test2026,0.801 ± 0.005,0.799 ± 0.005,8.240 ± 0.163,13.477 ± 0.177
