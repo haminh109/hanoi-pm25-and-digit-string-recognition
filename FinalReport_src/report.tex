@@ -1,0 +1,80 @@
+\documentclass[12pt,a4paper]{article}
+\input{preamble}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+
+\begin{document}
+
+% =====================================================================  COVER (unchanged design)
+\pagenumbering{alph}
+\begin{titlepage}
+\coverfont\linespread{1}\selectfont
+\begin{tikzpicture}[remember picture,overlay]
+  \draw[line width=2.2pt,color=accent] ([xshift=1.7cm,yshift=-1.6cm]current page.north west) rectangle ([xshift=-1.5cm,yshift=1.6cm]current page.south east);
+  \draw[line width=0.6pt,color=accent] ([xshift=1.88cm,yshift=-1.78cm]current page.north west) rectangle ([xshift=-1.68cm,yshift=1.78cm]current page.south east);
+\end{tikzpicture}
+\centering
+\vspace*{0.6cm}
+{\fontsize{15}{19}\selectfont\bfseries NATIONAL ECONOMICS UNIVERSITY\\[3pt]
+FACULTY OF MATHEMATICAL ECONOMICS\par}
+\vspace{0.9cm}
+\includegraphics[width=3.9cm]{logo/neu-000.jpg}\par
+\vspace{0.9cm}
+{\fontsize{24}{29}\selectfont\bfseries\color{accent} FINAL MAJOR ASSIGNMENT\par}
+\vspace{0.25cm}
+{\fontsize{15}{19}\selectfont\bfseries Course: Deep Learning\par}
+\vspace{1.0cm}
+{\fontsize{14}{18}\selectfont\bfseries TOPIC:\par}
+\vspace{0.2cm}
+{\fontsize{17}{23}\selectfont\bfseries\color{accent} Short-term PM2.5 Forecasting for Hanoi\\ and Handwritten Digit-String Recognition\\ with Attention-based Recurrent Networks\par}
+\vspace{1.3cm}
+{\fontsize{13}{17}\selectfont
+\begin{tabular}{@{}l@{\hspace{1.2em}}l@{}}
+\textbf{Instructor:} & Dr. Nguyen Thi Kim Ngan \\[8pt]
+\textbf{Students:} & Ha Quang Minh \\
+ & Doan Quoc Bao \\
+ & Pham Duc Anh \\
+ & Doan Tung Lam \\[8pt]
+\textbf{Class:} & DSEB 65B \\
+\end{tabular}\par}
+\vfill
+{\fontsize{13}{17}\selectfont\bfseries Hanoi, December 2026\par}
+\vspace*{0.5cm}
+\end{titlepage}
+
+% =====================================================================  CONTENTS
+\pagenumbering{roman}
+\setcounter{page}{1}
+\pagestyle{plain}
+{\linespread{1.0}\selectfont\tableofcontents}
+\clearpage
+\pdfbookmark[0]{List of Figures}{lof}
+{\linespread{1.0}\selectfont\listoffigures}
+\clearpage
+\pdfbookmark[0]{List of Tables}{lot}
+{\linespread{1.0}\selectfont\listoftables}
+\clearpage
+
+% =====================================================================  BODY
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\pagestyle{fancy}
+
+\partonestyle
+\reportpart{1}{Theoretical Background}
+\input{part1_theory}
+
+\FloatBarrier
+\parttwostyle
+\reportpart{2}{Practical Implementation}
+\input{part2_task1}
+\input{part2_task2}
+\input{part2_task3}
+
+\FloatBarrier
+\reportpart{3}{Conclusion}
+\input{part3_conclusion}
+
+\input{references}
+
+\end{document}

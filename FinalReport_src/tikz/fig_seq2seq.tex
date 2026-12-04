@@ -1,0 +1,51 @@
+\input{head}
+\begin{document}
+\begin{tikzpicture}[ecell/.style={cell, draw=okc, fill=okbg}]
+% ---------------- encoder
+\foreach \i/\x/\h/\xx in {1/0/{\mathbf{h}_1}/{x_1}, 2/1.75/{\mathbf{h}_2}/{x_2}, 3/4.3/{\mathbf{h}_T}/{x_T}} {
+  \node[ecell] (e\i) at (\x,0) {$\h$};
+  \node[io] (x\i) at (\x,-1.45) {$\xx$};
+  \draw[arr] (x\i) -- (e\i);
+}
+\node[font=\Large, text=ink2] (ed) at (3.0,0) {$\cdots$};
+\draw[arr] (e1) -- (e2);
+\draw[arr] (e2) -- (ed);
+\draw[arr] (ed) -- (e3);
+% ---------------- context
+\node[res, minimum width=1.0cm, minimum height=0.85cm] (c) at (6.45,0) {$\mathbf{c}$};
+\draw[arr] (e3) -- node[lab, above] {$\mathbf{c} = \mathbf{h}_T$} (c);
+% ---------------- decoder
+\foreach \i/\x/\s in {1/8.45/{\mathbf{s}_1}, 2/10.2/{\mathbf{s}_2}, 3/11.95/{\mathbf{s}_3}, 4/14.5/{\mathbf{s}_{T'}}} {
+  \node[cell] (d\i) at (\x,0) {$\s$};
+}
+\node[font=\Large, text=ink2] (dd) at (13.23,0) {$\cdots$};
+\draw[arr] (c) -- node[lab, above] {$\mathbf{s}_0$} (d1);
+\draw[arr] (d1) -- (d2);
+\draw[arr] (d2) -- (d3);
+\draw[arr] (d3) -- (dd);
+\draw[arr] (dd) -- (d4);
+% outputs
+\foreach \i/\y in {1/{y_1}, 2/{y_2}, 3/{y_3}} \node[io] (o\i) at (d\i |- 0,1.5) {$\y$};
+\node[io] (o4) at (d4 |- 0,1.5) {\tok{eos}};
+\foreach \i in {1,2,3,4} \draw[arr] (d\i) -- (o\i);
+% inputs (previous outputs)
+\node[io] (i1) at (d1 |- 0,-1.45) {\tok{bos}};
+\node[io] (i2) at (d2 |- 0,-1.45) {$y_1$};
+\node[io] (i3) at (d3 |- 0,-1.45) {$y_2$};
+\node[io] (i4) at (d4 |- 0,-1.45) {$y_{T'-1}$};
+\foreach \i in {1,2,3,4} \draw[arr] (i\i) -- (d\i);
+\draw[feed] (o1.east) to[out=-10, in=100, looseness=0.9] (i2.north west);
+\draw[feed] (o2.east) to[out=-10, in=100, looseness=0.9] (i3.north west);
+% context to every step
+\draw[draw=warm, line width=0.9pt] (c.north) -- (6.45,2.35) -- (14.5,2.35);
+\foreach \i in {1,2,3,4} \draw[-{Stealth[length=1.8mm]}, draw=warm, line width=0.9pt] ([xshift=-0.42cm]d\i.north |- 0,2.35) -- ([xshift=-0.42cm]d\i.north);
+\node[lab, text=warm, anchor=south] at (10.5,2.35) {context $\mathbf{c}$ is given to every decoder step};
+% ---------------- frames
+\begin{scope}[on background layer]
+\node[draw=okc, dashed, sharp corners, fit=(x1)(e1)(e3)(x3), inner sep=7pt] (encf) {};
+\node[draw=accent, dashed, sharp corners, fit=(i1)(d1)(d4)(o4)(i4), inner sep=7pt] (decf) {};
+\end{scope}
+\node[anchor=north, font=\small\bfseries, text=okc] at ([yshift=-3pt]encf.south) {Encoder: $\mathbf{h}_t = f(x_t, \mathbf{h}_{t-1})$};
+\node[anchor=north, font=\small\bfseries, text=accent] at ([yshift=-3pt]decf.south) {Decoder: $\mathbf{s}_{t'} = g(y_{t'-1}, \mathbf{c}, \mathbf{s}_{t'-1})$};
+\end{tikzpicture}
+\end{document}

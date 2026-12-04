@@ -1,0 +1,130 @@
+% =====================================================================
+\section{Task 2 -- Forecasting Multiple Consecutive Future Time Points}\label{sec:t2}
+
+\subsection{Problem Description}\label{sec:t2-problem}
+
+Task~2 is as Task~1, but predicts the next five hours, with the same data, cleaning, 14 input variables, 24-hour window and division into periods (Section~\ref{sec:t1-data}). Since all five hours to be predicted must fall within one period, there are slightly fewer samples in each set: 21,021 training, 4,339 validation, 4,411 test and 7,291 extra-test samples for 2026 (Table~\ref{tab:t1-split}).
+
+\textbf{Title:} \emph{Forecasting PM2.5 in Hanoi over the next five hours with an attention-based encoder--decoder network.}
+
+\textbf{Research objectives:} (1) construct an encoder--decoder network that predicts the next five values of PM2.5; (2) try three types of decoder, from the simplest one, used in the sample code of the course, to that of Chapter~8 with and without attention (E4); (3) calculate \Rsq, NSE, MAE and RMSE for each of the five steps and for all five combined; (4) investigate the effect of scheduled sampling (E5) and of a larger set of input variables; (5) compare the final model with the baselines and check its result at $t+2$ against that of Task~1.
+
+\textbf{Input of the problem:} the 24 hours $\times$ 14 variables of Task~1. In addition, step $k$ of the decoder receives the six calendar variables of hour $t+k$, which are known at the time of forecasting, and the value of PM2.5 at the preceding hour, which is PM2.5 at $t$ for the first step. No other information about the future, such as future weather, is supplied.
+
+\textbf{Output of the problem:} PM2.5 (\pmu) at each of the five hours $t+1$ to $t+5$. So if it is currently 10:00, the outputs are the values at 11:00, 12:00, 13:00, 14:00 and 15:00.
+
+\textbf{Main steps:} as in Figure~\ref{fig:t12-flow}, except that step~6 trains three encoder--decoder models and step~8 calculates all metrics for each step and for all five steps together.
+
+We predict from $t+1$ because the value at $t$ is already an input; in the terms of Chapter~8, PM2.5 at $t$ is the ``start'' token of the decoder. This also matches the course sample code, which reports \Rsq\ for $t+1$, $t+2$ and so on, and makes step $t+2$ comparable with Task~1.
+
+% ---------------------------------------------------------------------
+\subsection{Model Architecture and Design}\label{sec:t2-model}
+
+Experiment E4 compares three models, from the decoder of the course sample code to the full decoder of Chapter~8 (Table~\ref{tab:t2-models}). Each has a GRU encoder with 64 units that reads the 24 hours and whose final state starts the decoder, which gives five outputs.
+
+\begin{table}[!htb]
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}P{3.1cm}Lr@{}}
+\toprule
+Model & What the decoder receives at step $k$ & Parameters \\
+\midrule
+RepeatVector (course sample code) & the same vector $\mathbf{c} = \mathbf{h}_T$ at every step, copied five times; a GRU decoder and \code{TimeDistributed(Dense(1))} give one value per step. As in the course sample code, but with 64-unit GRU layers instead of 100-unit ReLU SimpleRNN layers, Dropout(0.2), and no \code{TimeDistributed(Dense(20))} layer & 40,385 \\
+Seq2Seq & the PM2.5 of the previous step, the calendar features of hour $t+k$ and the fixed context $\mathbf{c} = \mathbf{h}_T$ (the decoder of Chapter~8) & 41,793 \\
+Seq2Seq + attention (main model) & as Seq2Seq, but the context $\mathbf{c}_k$ is recomputed at every step by Bahdanau attention & 50,178 \\
+\bottomrule
+\end{tabularx}
+\caption{The three encoder--decoder models of Task~2.}
+\label{tab:t2-models}
+\end{table}
+
+The models are all of similar size, with 40,385, 41,793 and 50,178 parameters, so any difference in their performance is likely to be due to the information available to the decoder. In the first, the same summary of all 24 hours is supplied to every decoder step; the decoder receives neither the value it has just predicted nor any indication of which hour is being predicted. Both are given to the second model, together with a constant summary of the 24 hours, and the third model lets this summary vary from step to step through attention. This third model is our main model (Figure~\ref{fig:t2-model}); its choice is justified in Section~\ref{sec:t2-results}.
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=0.74\linewidth]{task2_model_en.pdf}
+\caption{Main model of Task~2: Seq2Seq GRU with Bahdanau attention.}
+\label{fig:t2-model}
+\end{figure}
+
+As shown, all 24 states $\mathbf{h}_1, \dots, \mathbf{h}_{24}$ of the GRU encoder are kept, and the last one is the initial state of the decoder, $\mathbf{s}_0 = \mathbf{h}_{24}$. To calculate the context $\mathbf{c}_k$ for step $k$, additive attention weights the 24 states $\mathbf{h}_i$ according to their ``similarity'' to the decoder state at the end of the previous step, $\mathbf{s}_{k-1}$. The input to the decoder's GRU cell with 64 units is therefore the previous value $y_{k-1}$, the six calendar variables of hour $t+k$ and $\mathbf{c}_k$, that is, $1 + 6 + 64 = 71$ values. The state is updated to $\mathbf{s}_k$, and $[\mathbf{s}_k; \mathbf{c}_k]$ passes through Dropout(0.2) and Dense(1) to give the prediction for $t+k$. The values $y_{k-1}$, shown by the dashed lines, are the true values during training (teacher forcing) and the model's own predictions when forecasting (greedy decoding), except that the observed value at $t$ is always supplied. Keras calculates the validation loss by running the whole model in this prediction mode, so early stopping already follows the error made in real use. Training otherwise follows Task~1 (Table~\ref{tab:t1-hparams}), with the MSE of the standardised $\log(1+\mathrm{PM2.5})$ over all five outputs as the loss and a separate smearing factor for each step.
+
+% ---------------------------------------------------------------------
+\subsection{Experimental Results}\label{sec:t2-results}
+
+We first compare the three models (E4), both pooled over the five steps and for each step separately (Part~1, Section~VI), and try scheduled sampling (E5) and more input variables; we then assess the final model on the test set and investigate its attention weights and errors.
+
+\subsubsection{Model Selection (E4, E5)}
+
+Table~\ref{tab:t2-e4} shows the pooled results of the baselines and the three models.
+
+\begin{table}[!htb]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Model & \hd{Val\\NSE\up} & \hd{Test\\\Rsq\up} & \hd{Test\\NSE\up} & \hd{Test\\MAE\down} & \hd{Test\\RMSE\down} & \hd{2026\\NSE\up} & \hd{2026\\RMSE\down} \\
+\midrule
+Persistence & 0.650 & 0.603 & 0.553 & 13.58 & 21.49 & 0.541 & 20.35 \\
+Same hour yesterday & 0.045 & 0.286 & 0.069 & 21.16 & 30.99 & 0.214 & 26.62 \\
+Linear regression & 0.809 & 0.801 & 0.792 & 9.10 & 14.64 & 0.757 & 14.80 \\
+\midrule
+RepeatVector (sample code) & 0.828 {\scriptsize$\pm$ 0.003} & 0.817 & 0.780 {\scriptsize$\pm$ 0.013} & 9.61 & 15.08 & 0.769 & 14.43 \\
+Seq2Seq & 0.846 {\scriptsize$\pm$ 0.006} & 0.820 & 0.806 {\scriptsize$\pm$ 0.021} & 8.79 & 14.12 & 0.790 & 13.75 \\
+Seq2Seq + attention & 0.846 {\scriptsize$\pm$ 0.002} & 0.816 & 0.806 {\scriptsize$\pm$ 0.006} & 8.77 & 14.14 & 0.799 & 13.48 \\
+\midrule
+Final model (5 runs averaged) & \textbf{0.858} & \textbf{0.827} & \textbf{0.816} & \textbf{8.51} & \textbf{13.79} & \textbf{0.810} & \textbf{13.08} \\
+\bottomrule
+\end{tabular}
+\caption{Baselines and encoder--decoder models of Task~2, pooled over five steps (E4).}
+\label{tab:t2-e4}
+\end{table}
+
+As expected, persistence is reasonable only one step ahead, and its NSE over five steps drops to 0.553. Linear regression is the best of the baselines (0.792). The simplest model, with \code{RepeatVector} as decoder, is slightly better than linear regression on the validation set but slightly worse on the test set (0.780 against 0.792). There is a large jump in performance for the two models with the more informative decoder input of Chapter~8 (validation NSE 0.846), so it is mainly knowledge of the value just predicted and of the hour being predicted that improves the forecasts. Adding attention gives virtually no change in average performance (validation 0.8458 against 0.8457), but considerably less variation between runs: the SD of the test NSE is 0.006 compared with 0.021 without attention, and that of the 2026 NSE 0.005 compared with 0.010. Our selection rule would therefore choose the model without attention. However, as training with attention is much more consistent, and as the assignment encourages attention where it is useful, we select Seq2Seq with attention as our main model. Averaging its five runs increases the pooled test NSE from 0.806 to 0.816. Table~\ref{tab:t2-steps} shows how accuracy changes with the number of steps ahead.
+
+\begin{table}[!htb]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lcccccccr@{}}
+\toprule
+Step & \hd{Persis-\\tence} & \hd{Linear\\regression} & \hd{Repeat-\\Vector} & Seq2Seq & \hd{Seq2Seq\\+ att.} & \hd{Final\\model} & \hd{Final $-$ linear\\{[95\% CI]}} & \hd{Final\\RMSE\down} \\
+\midrule
+$t+1$ & 0.925 & 0.961 & 0.917 & 0.965 & 0.964 & \textbf{0.967} & +0.006 [+0.004, +0.008] & 5.85 \\
+$t+2$ & 0.765 & 0.883 & 0.867 & 0.900 & 0.899 & \textbf{0.905} & +0.022 [+0.015, +0.029] & 9.90 \\
+$t+3$ & 0.568 & 0.793 & 0.789 & 0.817 & 0.816 & \textbf{0.826} & +0.032 [+0.021, +0.045] & 13.41 \\
+$t+4$ & 0.357 & 0.704 & 0.704 & 0.722 & 0.723 & \textbf{0.736} & +0.032 [+0.017, +0.048] & 16.51 \\
+$t+5$ & 0.148 & 0.621 & 0.622 & 0.627 & 0.629 & \textbf{0.646} & +0.025 [+0.006, +0.045] & 19.12 \\
+\bottomrule
+\end{tabular}
+\caption{Test NSE\up\ of Task~2 by forecast step.}
+\label{tab:t2-steps}
+\end{table}
+
+Since the autocorrelation decreases as the lag increases, it is not surprising that the NSE of the final model decreases steadily, from 0.967 one step ahead to 0.646 five steps ahead; correspondingly, the RMSE increases from 5.85 to 19.12~\pmu, on average by about 3.3~\pmu\ per extra step. The fall for persistence is much more rapid, to 0.148. The final model outperforms linear regression at every step, with all 95\% intervals above zero, and most clearly three and four steps ahead. The \code{RepeatVector} model is worse than persistence one step ahead (0.917 against 0.925), which illustrates the value of knowing the previous value, on which persistence is based. Table~\ref{tab:t2-steps} also shows why the pooled NSE of Task~2 (0.816) is lower than that of Task~1 (0.902): it includes the harder steps three to five hours ahead.
+
+Scheduled sampling (E5) reduces the difference between training and forecasting by feeding the decoder its own prediction with probability $p$ at each training step. There is no benefit on any period with $p = 25\%$ or $50\%$: the validation NSE is $0.843 \pm 0.004$ and $0.844 \pm 0.005$, compared with $0.846 \pm 0.002$ with teacher forcing, and the test NSE is both lower and more variable ($0.800 \pm 0.019$ and $0.801 \pm 0.015$, compared with $0.806 \pm 0.006$). With only five steps there is limited opportunity for errors to build up, and the validation loss is already calculated from the model's own predictions, so we keep teacher forcing. Finally, the larger set of 45 inputs (37 complete variables, the wind components $u$ and $v$ and the six calendar variables) gives a validation NSE over single runs of $0.8461 \pm 0.006$, against $0.8458 \pm 0.002$ with 14 inputs, a difference far below the SD between runs, so our selection rule keeps the 14 inputs, which are easier to interpret and shared with Task~1. After averaging five runs, the 45 inputs give a slightly better NSE on the validation and test sets but a slightly worse one in 2026 (0.802 against 0.810), so there is no clear advantage.
+
+\subsubsection{Final Model on the Test Set}
+
+The results of the final model are given in Table~\ref{tab:t2-final}, together with its improvement over the best baseline, linear regression, using either the 14 inputs or all 45 variables.
+
+\begin{table}[!htb]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Period & \Rsq\up & NSE\up & MAE\down & RMSE\down & \hd{NSE gain over linear\\regression, 14 inputs} & \hd{NSE gain over linear\\regression, 45 inputs} \\
+\midrule
+Validation & 0.859 & 0.858 & 7.59 & 12.02 & +0.049 [+0.035, +0.064] & +0.032 [+0.017, +0.049] \\
+\textbf{Test} & \textbf{0.827} & \textbf{0.816} & \textbf{8.51} & \textbf{13.79} & \textbf{+0.023 [+0.013, +0.034]} & \textbf{+0.022 [+0.012, +0.032]} \\
+2026 & 0.813 & 0.810 & 7.95 & 13.08 & +0.053 [+0.042, +0.064] & +0.041 [+0.031, +0.051] \\
+\bottomrule
+\end{tabular}
+\caption{Final model of Task~2, pooled over five steps.}
+\label{tab:t2-final}
+\end{table}
+
+Over all five steps, the NSE on the test period is 0.816, with \Rsq\ 0.827, MAE 8.5~\pmu\ and RMSE 13.8~\pmu; the corresponding NSE for 2026 is 0.810. The model reduces the MSE of persistence by 59\%. As in Task~1, it outperforms linear regression on all three periods, whether the regression is given 14 or 45 variables, and all 95\% confidence intervals exclude zero; the improvement on the test period is smaller than on the other two periods, but still significant. At two steps ahead, the model gives a similar result to the model of Task~1: on the common 4,411 test origins, its NSE is 0.905 (\Rsq\ 0.908, MAE 6.42, RMSE 9.90~\pmu), compared with 0.902 (\Rsq\ 0.905, MAE 6.58, RMSE 10.06~\pmu) for Task~1 (Table~\ref{tab:t1-final} uses all 4,414 origins). The difference in NSE is $-0.003$, with a 95\% CI of $[-0.007, +0.001]$, so nothing is lost at two steps ahead, since the decoder already has its own prediction for one step ahead and the calendar variables of the target hour.
+
+The attention weights, averaged over all samples, show which of the 24 hours the model uses most. They are neither equal over all hours (normalised entropy 0.946, where 1 would mean equal weights) nor strongly focused on one or a few hours. One step ahead, about 17\% of the weight is placed on the last three hours, compared with 12.5\% if the weights were equal, and this share decreases with the number of steps ahead. If there is pollution one step ahead (PM2.5 above 75~\pmu), the weights focus on the last 2--5 hours, so recent history matters more than the previous day. As in Task~1, there is also rather more weight on the earliest hours, which may correspond to the same time on the previous day or simply be an artefact of the edge of the window.
+
+Two features stand out in the errors. The first is the large errors at 07:00 and 19:00, caused by the changes between CAMS forecast runs: although these two hours represent only 8.3\% of the samples, they account for 37.6\% of the total squared error one hour ahead, and no model is likely to predict such abrupt changes. Second, high values are underpredicted, increasingly so as more hours ahead are predicted. For the 850 test hours with PM2.5 above 75~\pmu, the bias at one to five hours ahead is $-2.3$, $-8.5$, $-16.0$, $-23.3$ and $-29.4$~\pmu, and correspondingly the regression coefficient of prediction on observation, over all hours, decreases from 0.96 to 0.56. The pattern for linear regression is very similar (from $-3.5$ to $-28.0$~\pmu), so this underestimation of high values is not specific to the network: a model that minimises the mean squared error tends to predict values towards the mean when uncertain. On the largest peak of the test period, which rose to almost 190~\pmu\ on the morning of 28 July 2025, all forecasts made during the build-up are too low, as the model receives no information on expected changes in the weather.

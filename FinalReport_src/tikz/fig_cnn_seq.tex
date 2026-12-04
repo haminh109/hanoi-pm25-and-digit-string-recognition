@@ -1,0 +1,48 @@
+\input{head}
+\begin{document}
+\begin{tikzpicture}
+% ---------------- input image (32 x 256, right-padded)
+\node[anchor=south west, inner sep=0] (img) at (0,0) {\includegraphics[width=6.4cm, height=0.8cm]{sample_85766.png}};
+\draw[boxline] (img.south west) rectangle (img.north east);
+\foreach \k in {0,...,15} \draw[accent!60, line width=0.3pt] ($(img.south west)+(\k*0.4,0)$) -- ++(0,0.8);
+\draw[decorate, decoration={brace, amplitude=3pt, mirror}, ink2] ($(img.south west)+(0,-0.08)$) -- node[lab, below=3pt] {256 pixels} ($(img.south east)+(0,-0.08)$);
+\draw[decorate, decoration={brace, amplitude=3pt}, ink2] ($(img.south west)+(-0.08,0)$) -- node[lab, left=3pt] {32} ($(img.north west)+(-0.08,0)$);
+\node[font=\small\bfseries, text=ink, anchor=south west] at ($(img.north west)+(0,0.12)$) {Input image (label 85766)};
+% ---------------- CNN
+\node[box, text width=3.2cm, anchor=west] (cnn) at (7.3,0.4) {\textbf{CNN}: 4 VGG blocks\\{\scriptsize height $32 \to 2$, width $256 \to 64$}};
+\draw[arr] (img.east) -- (cnn.west);
+% ---------------- feature map: 2 rows x 64 columns x 256 channels (drawn as 16 columns)
+\begin{scope}[shift={(11.6,-0.05)}]
+\foreach \k in {0,...,15} {
+  \fill[accentbg] (\k*0.26,0) rectangle ++(0.22,0.9);
+  \draw[accent, line width=0.4pt] (\k*0.26,0) rectangle ++(0.22,0.9);
+  \draw[accent!50, line width=0.3pt] (\k*0.26,0.45) -- ++(0.22,0);
+}
+\fill[warmbg] (2*0.26,0) rectangle ++(0.22,0.9);
+\draw[warm, line width=0.9pt] (2*0.26,0) rectangle ++(0.22,0.9);
+\node[font=\small\bfseries, text=ink, anchor=south west] at (0,1.02) {Feature map $2 \times 64 \times 256$};
+\draw[decorate, decoration={brace, amplitude=3pt, mirror}, ink2] (0,-0.08) -- node[lab, below=3pt] {64 columns (16 drawn)} (4.12,-0.08);
+\end{scope}
+\draw[arr] (cnn.east) -- (11.5,0.4);
+% ---------------- column -> vector, sequence
+\coordinate (col) at ($(11.6,-0.05)+(2*0.26+0.11,0)$);
+\begin{scope}[shift={(3.0,-3.1)}]
+\foreach \k/\lab in {0/{\mathbf{z}_1}, 1/{\mathbf{z}_2}, 2/{\mathbf{z}_3}, 4/{\mathbf{z}_{64}}} {
+  \fill[accentbg] (\k*1.25,0) rectangle ++(0.34,1.3);
+  \draw[accent, line width=0.5pt] (\k*1.25,0) rectangle ++(0.34,1.3);
+  \node[lab, below] at (\k*1.25+0.17,0) {$\lab$};
+}
+\node[font=\Large, text=ink2] at (3*1.25+0.17,0.65) {$\cdots$};
+\draw[arr] (0.34,0.65) -- (1.25,0.65);
+\draw[arr] (1.25+0.34,0.65) -- (2.5,0.65);
+\draw[arr] (2.5+0.34,0.65) -- (3.55,0.65);
+\draw[arr] (3.95,0.65) -- (5.0,0.65);
+\node[font=\small\bfseries, text=ink, anchor=south west] at (-0.1,1.45) {Sequence of 64 column vectors, left to right};
+\node[lab, anchor=north west] at (-0.1,-0.42) {each $\mathbf{z}_j$: $2 \times 256 = 512$ values $\to$ Dense(256)};
+\end{scope}
+\draw[arr, draw=warm, line width=0.8pt] (col) to[out=-100, in=60] node[lab, text=warm, pos=0.55, above, sloped] {one column = one vector} (3.0+2*1.25+0.3,-3.1+1.38);
+% ---------------- to the encoder-decoder
+\node[att, text width=3.6cm] (rnn) at (12.3,-2.45) {BiLSTM encoder\\$\to$ attention decoder\\$\to$ ``8 5 7 6 6''};
+\draw[arr] (3.0+4*1.25+0.34,-3.1+0.65) -- (rnn.west |- 0,-2.45);
+\end{tikzpicture}
+\end{document}

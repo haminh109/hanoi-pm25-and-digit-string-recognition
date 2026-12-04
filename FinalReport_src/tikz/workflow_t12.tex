@@ -1,0 +1,22 @@
+\input{head}
+\begin{document}
+\begin{tikzpicture}[
+  wstep/.style={box, text width=3.15cm, minimum height=2.05cm, anchor=north},
+  num/.style={circle, fill=accent, text=white, font=\scriptsize\bfseries, inner sep=1.2pt, minimum size=0.42cm},
+  test/.style={wstep, draw=warm, line width=0.8pt, fill=warmbg}]
+% ---------------- row 1: data
+\node[wstep] (s1) at (0,0) {\textbf{Download}\\{\footnotesize Open-Meteo: CAMS air quality + ERA5 weather, hourly, 37,200 h}};
+\node[wstep] (s2) at (3.85,0) {\textbf{Clean}\\{\footnotesize mask the 60-hour CAMS glitch; drop gases interpolated from future values}};
+\node[wstep] (s3) at (7.7,0) {\textbf{Features}\\{\footnotesize 14 inputs; $\log(1+\mathrm{PM2.5})$; standardise with training statistics}};
+\node[wstep] (s4) at (11.55,0) {\textbf{Windows and split}\\{\footnotesize 24-hour windows; split by date: train / validation / test / 2026}};
+% ---------------- row 2: modelling
+\node[wstep] (s5) at (11.55,-2.85) {\textbf{Baselines}\\{\footnotesize persistence, same hour yesterday, linear regression}};
+\node[wstep, text width=4.3cm] (s6) at (7.3,-2.85) {\textbf{Recurrent models}\\{\footnotesize 5 seeds each.\\Task 1: RNN, LSTM, GRU, GRU + attention (+ learning the change)\\Task 2: RepeatVector, Seq2Seq, Seq2Seq + attention}};
+\node[wstep, text width=3.0cm] (s7) at (3.15,-2.85) {\textbf{Model selection}\\{\footnotesize by validation NSE;}\\{\footnotesize experiments E1--E5 (models, window, inputs, sampling)}};
+\node[test, text width=3.3cm] (s8) at (-0.75,-2.85) {\textbf{Final model and test}\\{\footnotesize average of 5 seeds; \Rsq, NSE, MAE, RMSE on test and 2026; bootstrap CIs}};
+\foreach \a/\b in {s1/s2, s2/s3, s3/s4} \draw[arr] (\a.east) -- (\b.west);
+\draw[arr] (s4.south) -- (s5.north);
+\foreach \a/\b in {s5/s6, s6/s7, s7/s8} \draw[arr] (\a.west) -- (\b.east);
+\foreach \s/\n in {s1/1, s2/2, s3/3, s4/4, s5/5, s6/6, s7/7, s8/8} \node[num] at (\s.north west) {\n};
+\end{tikzpicture}
+\end{document}

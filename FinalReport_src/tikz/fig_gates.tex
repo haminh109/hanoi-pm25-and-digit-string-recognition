@@ -1,0 +1,96 @@
+\input{head}
+\begin{document}
+\begin{tikzpicture}[
+  gate/.style={draw=accent, line width=0.7pt, fill=accentbg, sharp corners, minimum width=1.0cm, minimum height=0.78cm, align=center, font=\small, inner sep=1pt, text=ink},
+  tgate/.style={gate, draw=warm, fill=warmbg},
+  hw/.style={draw=ink, line width=1.3pt},
+  ln/.style={draw=ink2, line width=0.6pt},
+  dot/.style={circle, fill=ink2, inner sep=0pt, minimum size=3.2pt}]
+% =================================================================== GRU
+\begin{scope}
+\node[font=\bfseries, text=ink] at (3.0,4.0) {GRU};
+% state highway
+\node[io, anchor=east] (hin) at (0,3.0) {$\mathbf{H}_{t-1}$};
+\node[op] (mz) at (3.9,3.0) {$\odot$};
+\node[op] (add) at (5.3,3.0) {$+$};
+\node[io, anchor=west] (hout) at (6.3,3.0) {$\mathbf{H}_t$};
+\draw[hw] (hin.east) -- (mz);
+\draw[hw] (mz) -- (add);
+\draw[hw, -{Stealth[length=2.6mm]}] (add) -- (hout.west);
+% gates
+\node[gate] (gz) at (1.1,1.0) {$\sigma$\\[-2pt]{\scriptsize update}};
+\node[gate] (gr) at (2.3,1.0) {$\sigma$\\[-2pt]{\scriptsize reset}};
+\node[tgate, minimum width=1.25cm] (gc) at (3.9,1.0) {$\tanh$\\[-2pt]{\scriptsize candidate}};
+% inputs: [X_t, H_{t-1}] bus for the gates; X_t alone for the candidate
+\node[io] (xin) at (0.45,-1.0) {$\mathbf{X}_t$};
+\node[dot] (d1) at (0.45,3.0) {};
+\node[dot] (j) at (0.45,0.15) {};
+\draw[ln] (d1) -- (j);
+\draw[ln] (xin) -- (j);
+\draw[ln] (j) -- (2.3,0.15);
+\draw[arr] (1.1,0.15) -- (gz.south);
+\draw[arr] (2.3,0.15) -- (gr.south);
+\node[dot] (j2) at (0.45,-0.45) {};
+\draw[ln] (j2) -- (3.9,-0.45);
+\draw[arr] (3.9,-0.45) -- (gc.south);
+\node[lab, anchor=north west] at (0.5,0.12) {$[\mathbf{X}_t, \mathbf{H}_{t-1}]$};
+% reset: R_t (.) H_{t-1} -> candidate
+\node[op] (mr) at (2.95,1.95) {$\odot$};
+\draw[ln] (gr.north) |- node[lab, pos=0.25, left] {$\mathbf{R}_t$} (mr.west);
+\draw[arr, halo] (2.95,3.0) -- (mr.north);
+\draw[arr] (mr.south) |- (gc.west);
+% update: Z_t to the highway, 1 - Z_t to the candidate
+\node[op, minimum size=0.5cm, font=\scriptsize] (one) at (4.6,2.45) {$1-$};
+\draw[ln] (gz.north) |- node[lab, pos=0.2, left] {$\mathbf{Z}_t$} (3.9,2.45);
+\draw[arr] (3.9,2.45) -- (mz.south);
+\draw[ln] (3.9,2.45) -- (one.west);
+\node[op] (mb) at (5.3,1.85) {$\odot$};
+\draw[arr] (one.south) |- (mb.west);
+\draw[arr] (gc.east) -| node[lab, pos=0.25, below] {$\tilde{\mathbf{H}}_t$} (mb.south);
+\draw[arr] (mb.north) -- (add.south);
+\draw[halo, draw=ink2, line width=0.6pt] (2.95,2.6) -- (2.95,2.25);
+\end{scope}
+% =================================================================== LSTM
+\begin{scope}[xshift=8.7cm]
+\node[font=\bfseries, text=ink] at (3.0,4.0) {LSTM};
+% memory highway
+\node[io, anchor=east] (cin) at (0,3.0) {$\mathbf{C}_{t-1}$};
+\node[op] (mf) at (1.0,3.0) {$\odot$};
+\node[op] (ad) at (2.8,3.0) {$+$};
+\node[io, anchor=west] (cout) at (6.3,3.0) {$\mathbf{C}_t$};
+\draw[hw] (cin.east) -- (mf);
+\draw[hw] (mf) -- (ad);
+\draw[hw, -{Stealth[length=2.6mm]}] (ad) -- (cout.west);
+% gates
+\node[gate] (gf) at (1.0,1.0) {$\sigma$\\[-2pt]{\scriptsize forget}};
+\node[gate] (gi) at (2.2,1.0) {$\sigma$\\[-2pt]{\scriptsize input}};
+\node[tgate, minimum width=1.2cm] (gn) at (3.45,1.0) {$\tanh$\\[-2pt]{\scriptsize input node}};
+\node[gate] (go) at (4.7,1.0) {$\sigma$\\[-2pt]{\scriptsize output}};
+% input bus
+\node[io, anchor=east] (hin2) at (0,0.15) {$\mathbf{H}_{t-1}$};
+\node[io] (xin2) at (0.35,-1.0) {$\mathbf{X}_t$};
+\node[dot] (k) at (0.35,0.15) {};
+\draw[ln] (hin2.east) -- (k);
+\draw[ln] (xin2) -- (k);
+\draw[ln] (k) -- (4.7,0.15);
+\foreach \g in {gf, gi, gn, go} \draw[arr] (\g.south |- 0,0.15) -- (\g.south);
+\node[lab, anchor=north west] at (0.4,0.12) {$[\mathbf{X}_t, \mathbf{H}_{t-1}]$};
+% forget
+\draw[arr] (gf.north) -- node[lab, right] {$\mathbf{F}_t$} (mf.south);
+% input gate x input node
+\node[op] (mi) at (2.8,1.95) {$\odot$};
+\draw[arr] (gi.north) |- node[lab, pos=0.25, left] {$\mathbf{I}_t$} (mi.west);
+\draw[arr] (gn.north) |- node[lab, pos=0.25, right] {$\tilde{\mathbf{C}}_t$} (mi.east);
+\draw[arr] (mi.north) -- (ad.south);
+% output
+\node[dot] (br) at (5.65,3.0) {};
+\node[op, ellipse, minimum width=0.85cm, minimum height=0.42cm, font=\scriptsize] (th) at (5.65,2.05) {$\tanh$};
+\node[op] (mo) at (5.65,1.0) {$\odot$};
+\draw[arr] (br) -- (th.north);
+\draw[arr] (th.south) -- (mo.north);
+\draw[arr] (go.east) -- node[lab, below=1pt] {$\mathbf{O}_t$} (mo.west);
+\node[io, anchor=west] (hout2) at (6.3,1.0) {$\mathbf{H}_t$};
+\draw[arr] (mo.east) -- (hout2.west);
+\end{scope}
+\end{tikzpicture}
+\end{document}

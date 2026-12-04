@@ -1,0 +1,144 @@
+% Layout and typography follow the Group 6 midterm report: Computer Modern 12pt,
+% 1-inch margins, line spread 1.15, indented paragraphs, black headings,
+% 10pt captions below figures and tables.
+\usepackage[a4paper,margin=1in,footskip=30pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmathfont{latinmodern-math.otf}
+% the cover keeps its Times New Roman design (TeX Gyre Termes when Times is not installed)
+\IfFontExistsTF{Times New Roman}{\newfontfamily\coverfont{Times New Roman}}{%
+  \newfontfamily\coverfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]}
+\linespread{1.15}
+\setlength{\parindent}{15pt}
+\usepackage{indentfirst}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+
+\usepackage{xcolor}
+\definecolor{accent}{HTML}{1A4E8C}   % cover frame only
+
+\usepackage{graphicx}
+\graphicspath{{fig/}{tikz/}}
+\usepackage{booktabs,array,tabularx,multirow}
+\renewcommand{\arraystretch}{1.12}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{enumitem}
+\setlist{itemsep=0pt,topsep=2pt,parsep=0pt,partopsep=0pt}
+\setlist[enumerate]{wide=\parindent,label=\arabic*.}
+\setlist[itemize]{wide=\parindent,label=\textbullet}
+\usepackage[font=footnotesize,labelfont=bf,labelsep=colon,skip=6pt]{caption}
+\captionsetup[table]{position=below}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{needspace}
+\setlength{\textfloatsep}{10pt plus 2pt minus 4pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+% let figures and tables move to the top of the next page instead of leaving blank space
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+
+% ---------- headings
+% Part 1 uses the numbering of the Group 6 report (I., II., ...; 1), 2), ...);
+% Part 2 follows the numbering of the instructor's outline (1., 1.1., ...).
+\usepackage{titlesec}
+\newcommand{\seclabel}{\thesection.}
+\newcommand{\subseclabel}{\thesubsection)}
+\titleformat{\section}{\Needspace{5\baselineskip}\normalsize\bfseries}{\seclabel}{0.8em}{}
+\titlespacing*{\section}{0pt}{16pt plus 4pt minus 2pt}{6pt}
+\titleformat{\subsection}{\Needspace{4\baselineskip}\normalsize\bfseries}{\subseclabel}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{12pt plus 3pt minus 2pt}{4pt}
+\newcommand{\subsubseclabel}{\thesubsubsection.}
+\titleformat{\subsubsection}{\Needspace{4\baselineskip}\normalsize\bfseries}{\subsubseclabel}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{10pt plus 3pt minus 2pt}{4pt}
+\setcounter{secnumdepth}{3}
+\newcommand{\partonestyle}{%
+  \renewcommand{\thesection}{\Roman{section}}%
+  \renewcommand{\thesubsection}{\arabic{subsection}}%
+  \renewcommand{\seclabel}{\thesection.}%
+  \renewcommand{\subseclabel}{\thesubsection)}%
+  \addtocontents{toc}{\protect\renewcommand{\protect\cftsubsecaftersnum}{)}}}
+\newcommand{\parttwostyle}{%
+  \renewcommand{\thesection}{\arabic{section}}%
+  \renewcommand{\thesubsection}{\thesection.\arabic{subsection}}%
+  \renewcommand{\seclabel}{\thesection.}%
+  \renewcommand{\subseclabel}{\thesubsection.}%
+  \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}%
+  \addtocontents{toc}{\protect\renewcommand{\protect\cftsubsecaftersnum}{.}}}
+
+% "Part 1: Theoretical Background" as a heading, as in the Group 6 report
+\newcommand{\reportpart}[2]{%
+  \par\Needspace{8\baselineskip}\vspace{14pt plus 4pt}%
+  \phantomsection
+  \addcontentsline{toc}{part}{Part #1: #2}%
+  \setcounter{section}{0}%
+  \renewcommand{\theHsection}{part#1.\arabic{section}}%
+  {\noindent\large\bfseries Part #1: #2\par}\vspace{6pt}}
+
+% ---------- table of contents (tocloft)
+\usepackage{tocloft}
+\setcounter{tocdepth}{2}
+\renewcommand{\contentsname}{Contents}
+\renewcommand{\cfttoctitlefont}{\large\bfseries}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{12pt}
+\renewcommand{\cftpartfont}{\normalsize\bfseries}
+\renewcommand{\cftpartpagefont}{\normalsize\bfseries}
+\setlength{\cftbeforepartskip}{10pt}
+\setlength{\cftpartindent}{0pt}
+\setlength{\cftbeforesecskip}{0pt}
+\renewcommand{\cftsecfont}{\normalfont}
+\renewcommand{\cftsecpagefont}{\normalfont}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecaftersnum}{.}
+\setlength{\cftsecindent}{1.5em}
+\setlength{\cftsecnumwidth}{2.3em}
+\setlength{\cftsubsecindent}{3.8em}
+\setlength{\cftsubsecnumwidth}{2.6em}
+% lists of figures and tables: one page each, entries in the body text size like the Contents
+\renewcommand{\cftloftitlefont}{\large\bfseries}
+\renewcommand{\cftlottitlefont}{\large\bfseries}
+\setlength{\cftbeforeloftitleskip}{0pt}
+\setlength{\cftafterloftitleskip}{12pt}
+\setlength{\cftbeforelottitleskip}{0pt}
+\setlength{\cftafterlottitleskip}{12pt}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cfttabindent}{0pt}
+\setlength{\cftfignumwidth}{2.4em}
+\setlength{\cfttabnumwidth}{2.4em}
+\setlength{\cftbeforefigskip}{3pt}
+\setlength{\cftbeforetabskip}{3pt}
+
+% ---------- page style: no running head, page number centred in the footer
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\footnotesize\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- small helpers
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\tok}[1]{\texttt{<#1>}}
+\newcommand{\up}{\,$\uparrow$}
+\newcommand{\down}{\,$\downarrow$}
+\newcommand{\Rsq}{R\textsuperscript{2}}
+\newcommand{\pmu}{µg/m³}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\hd}[2][c]{\begin{tabular}[c]{@{}#1@{}}#2\end{tabular}}
+
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Short-term PM2.5 Forecasting for Hanoi and Handwritten Digit-String Recognition with Attention-based Recurrent Networks},
+  pdfsubject={Deep Learning final major assignment},bookmarksnumbered=true}
+\usepackage{bookmark}
+\usepackage{xurl}
+\urlstyle{tt}

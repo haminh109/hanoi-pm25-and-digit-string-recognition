@@ -1,0 +1,36 @@
+\documentclass[border=5pt]{standalone}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+  \setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]}
+\setmathfont{texgyretermes-math.otf}
+\usepackage{xcolor}
+% palette of the diagrams in the Group 6 report: navy lines, light-to-dark blue fills
+\definecolor{ink}{HTML}{0A1A3A}
+\definecolor{ink2}{HTML}{44506A}
+\definecolor{accent}{HTML}{005ECC}
+\definecolor{accentbg}{HTML}{D8EBFC}
+\definecolor{boxline}{HTML}{081E46}
+\definecolor{warm}{HTML}{005ECC}
+\definecolor{warmbg}{HTML}{6CC2FD}
+\definecolor{okc}{HTML}{081E46}
+\definecolor{okbg}{HTML}{D8EBFC}
+\definecolor{midbg}{HTML}{AFD8FB}
+\definecolor{outbg}{HTML}{005ECC}
+\usepackage{graphicx}
+\newcommand{\tok}[1]{\texttt{<#1>}}
+\newcommand{\Rsq}{R\textsuperscript{2}}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,decorations.pathreplacing,shapes.geometric}
+\tikzset{
+  box/.style={draw=boxline, sharp corners, align=center, font=\small, fill=white, inner sep=4pt, text=ink, line width=0.6pt},
+  att/.style={box, fill=warmbg},
+  res/.style={box, fill=outbg, text=white},
+  cell/.style={draw=boxline, line width=0.6pt, fill=midbg, sharp corners, align=center, font=\small, text=ink, minimum width=1.3cm, minimum height=0.85cm},
+  arr/.style={-{Stealth[length=2mm]}, draw=boxline, line width=0.6pt},
+  feed/.style={-{Stealth[length=2mm]}, draw=warm, line width=0.8pt, dashed},
+  lab/.style={font=\scriptsize, text=ink2},
+  io/.style={font=\small, text=ink, inner sep=2pt},
+  op/.style={circle, draw=ink2, fill=white, inner sep=0pt, minimum size=0.44cm, font=\small, text=ink},
+  halo/.style={preaction={draw=white, line width=3.2pt, -}},
+}

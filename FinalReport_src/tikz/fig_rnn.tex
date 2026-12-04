@@ -1,0 +1,30 @@
+\input{head}
+\begin{document}
+\begin{tikzpicture}
+% ---------------- compact form
+\node[font=\small\bfseries, text=ink] at (0,2.3) {Compact form};
+\node[cell] (c) at (0,0) {$\mathbf{H}_t$};
+\node[io] (cx) at (0,-1.55) {$\mathbf{X}_t$};
+\node[io] (co) at (0,1.55) {$\mathbf{O}_t$};
+\draw[arr] (cx) -- node[lab, left] {$\mathbf{W}_{xh}$} (c);
+\draw[arr] (c) -- node[lab, left] {$\mathbf{W}_{hq}$} (co);
+\draw[arr] ([yshift=0.2cm]c.east) to[out=0, in=0, looseness=3.2] node[lab, right] {$\mathbf{W}_{hh}$} ([yshift=-0.2cm]c.east);
+% ---------------- unroll arrow
+\draw[-{Stealth[length=3mm]}, line width=1.1pt, draw=ink2] (2.05,0) -- node[lab, above] {unroll in time} (3.45,0);
+% ---------------- unrolled form
+\node[font=\small\bfseries, text=ink] at (8.15,2.3) {Unrolled over time};
+\foreach \i/\x/\n in {1/5.55/{t-1}, 2/8.15/{t}, 3/10.75/{t+1}} {
+  \node[cell] (u\i) at (\x,0) {$\mathbf{H}_{\n}$};
+  \node[io] (x\i) at (\x,-1.55) {$\mathbf{X}_{\n}$};
+  \node[io] (o\i) at (\x,1.55) {$\mathbf{O}_{\n}$};
+  \draw[arr] (x\i) -- node[lab, left] {$\mathbf{W}_{xh}$} (u\i);
+  \draw[arr] (u\i) -- node[lab, left] {$\mathbf{W}_{hq}$} (o\i);
+}
+\node[font=\Large, text=ink2] (dl) at (4.05,0) {$\cdots$};
+\node[font=\Large, text=ink2] (dr) at (12.3,0) {$\cdots$};
+\draw[arr] (dl) -- node[lab, above] {$\mathbf{H}_{t-2}$} (u1);
+\draw[arr] (u1) -- node[lab, above] {$\mathbf{W}_{hh}$} (u2);
+\draw[arr] (u2) -- node[lab, above] {$\mathbf{W}_{hh}$} (u3);
+\draw[arr] (u3) -- (dr);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,162 @@
+% =====================================================================
+\section{Recurrent Neural Networks}\label{sec:th-rnn}
+
+\subsection{Sequence Data}
+
+It would be meaningless to permute the order of the words in a sentence, or of the consecutive hours in a time series. Both of our problems involve such sequence data. The value of PM2.5 at any hour is closely related to its values at the preceding hours, and the digits of a number such as ``20369'' would be interpreted differently in another order, so they must be read sequentially. All three tasks therefore involve sequences: Task~1 goes from a sequence of values to a single value (\emph{many-to-one}), Task~2 from one sequence to another (\emph{sequence-to-sequence}), and Task~3 from an image to a sequence (\emph{image-to-sequence}).
+
+As seen in Chapter~7, a multilayer perceptron (MLP), a network \emph{without} a hidden state, calculates $\mathbf{H} = \phi(\mathbf{X}\mathbf{W}_{xh} + \mathbf{b}_h)$ and $\mathbf{O} = \mathbf{H}\mathbf{W}_{hq} + \mathbf{b}_q$ for an input $\mathbf{X} \in \mathbb{R}^{n \times d}$ of $n$ samples, each with $d$ features. Applied to a sequence, it repeats the same calculation independently at each time step. Alternatively, all $T$ time steps could be passed to the MLP as one long vector of length $Td$, but there would then be a different set of weights for each time step, and the length of the sequence would be fixed.
+
+\subsection{Recurrent Network with a Hidden State}
+
+The basic RNN \cite{elman1990} processes each input $\mathbf{X}_t$ of a sequence $\mathbf{X}_1, \dots, \mathbf{X}_T$ in turn and passes on to the next time step a hidden state $\mathbf{H}_t \in \mathbb{R}^{n \times h}$ that summarises all inputs up to and including step $t$:
+\begin{align*}
+\mathbf{H}_t &= \phi\left(\mathbf{X}_t \mathbf{W}_{xh} + \mathbf{H}_{t-1}\mathbf{W}_{hh} + \mathbf{b}_h\right), &
+\mathbf{O}_t &= \mathbf{H}_t \mathbf{W}_{hq} + \mathbf{b}_q,
+\end{align*}
+where $h$ is the number of hidden units and $\phi$ is typically the $\tanh$ function. All $\mathbf{W}$ matrices and $\mathbf{b}$ vectors are parameters to be learned. The left part of Figure~\ref{fig:th-rnn} is the usual schematic of this network, and the right part the equivalent network \emph{unrolled} over time, with one layer for each time step.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.68\linewidth]{fig_rnn.pdf}
+\caption{A recurrent neural network in compact form (left) and unrolled over time (right).}
+\label{fig:th-rnn}
+\end{figure}
+
+So $\mathbf{H}_3$ is a function of $\mathbf{X}_3$ and of $\mathbf{H}_2$, which summarises $\mathbf{X}_1$ and $\mathbf{X}_2$. As the right part of Figure~\ref{fig:th-rnn} shows, the unrolled network is just a multi-layer feed-forward network with the same set of weights from one ``layer'' to the next, so the number of parameters of the recurrent layer, $dh + h^2 + h$ including the bias $\mathbf{b}_h$, does not depend on the number of time steps $T$. For Task~1, $d = 14$ and $h = 64$, giving $14 \cdot 64 + 64^2 + 64 = 5{,}056$ parameters. In the many-to-one problem of Task~1, the simple recurrent models pass only the last state, $\mathbf{H}_T$, to the output layer.
+
+\subsection{Backpropagation Through Time}
+
+Back-propagation is applied to the unrolled network and is therefore known as \emph{backpropagation through time} (BPTT). From the equations above, $\mathbf{H}_t$ is a complicated function of $\mathbf{H}_j$ for $j < t$, and differentiating gives a product of $t-j$ Jacobians:
+\[
+\frac{\partial \mathbf{H}_t}{\partial \mathbf{H}_j} = \prod_{i=j+1}^{t} \frac{\partial \mathbf{H}_i}{\partial \mathbf{H}_{i-1}}, \qquad
+\frac{\partial \mathbf{H}_i}{\partial \mathbf{H}_{i-1}} = \operatorname{diag}\!\big(\phi'(\cdot)\big)\, \mathbf{W}_{hh}^{\top}.
+\]
+Thus, if each matrix tends to shrink the vectors it multiplies, the product tends to zero as $t-j$ increases: small changes to $\mathbf{H}_j$ have a negligible effect on $\mathbf{H}_t$, the back-propagated gradients \emph{vanish}, and the RNN can hardly learn relationships between $\mathbf{X}_j$ and outputs many steps later \cite{bengio1994}. If the matrices stretch vectors instead, the gradients \emph{explode}; \emph{gradient clipping} then multiplies a gradient $\mathbf{g}$ by $\theta/\lVert\mathbf{g}\rVert$ whenever $\lVert\mathbf{g}\rVert > \theta$ \cite{pascanu2013} (Task~3 uses $\theta = 1$ for each weight tensor). Vanishing gradients call for a memory that can keep a value from long ago, ignore unimportant steps and ``start afresh'' when appropriate, which the gates described next provide.
+
+% =====================================================================
+\section{Modern Recurrent Neural Networks}\label{sec:th-modern}
+
+\subsection{Gated Recurrent Unit (GRU)}
+
+The Gated Recurrent Unit (GRU) \cite{cho2014} introduces two gates, a \emph{reset gate} $\mathbf{R}_t$ and an \emph{update gate} $\mathbf{Z}_t$, each a function of the current input and the previous hidden state, and each between 0 and 1 through the logistic (sigmoid) function $\sigma$. $\mathbf{R}_t$ determines how much of the previous hidden state is used to calculate a \emph{candidate} new state $\tilde{\mathbf{H}}_t$, and $\mathbf{Z}_t$ how much of the old state is retained:
+\begin{align*}
+\mathbf{R}_t &= \sigma\left(\mathbf{X}_t\mathbf{W}_{xr} + \mathbf{H}_{t-1}\mathbf{W}_{hr} + \mathbf{b}_r\right), &
+\mathbf{Z}_t &= \sigma\left(\mathbf{X}_t\mathbf{W}_{xz} + \mathbf{H}_{t-1}\mathbf{W}_{hz} + \mathbf{b}_z\right),\\
+\tilde{\mathbf{H}}_t &= \tanh\left(\mathbf{X}_t\mathbf{W}_{xh} + (\mathbf{R}_t \odot \mathbf{H}_{t-1})\mathbf{W}_{hh} + \mathbf{b}_h\right), &
+\mathbf{H}_t &= \mathbf{Z}_t \odot \mathbf{H}_{t-1} + (1 - \mathbf{Z}_t) \odot \tilde{\mathbf{H}}_t .
+\end{align*}
+So if $\mathbf{R}_t$ is close to 0 the previous state is effectively forgotten, and if $\mathbf{Z}_t$ is close to 1 the new state is almost the old one, so step $t$ is effectively skipped. Since $\mathbf{H}_t$ is a weighted mixture of $\tilde{\mathbf{H}}_t$ and $\mathbf{H}_{t-1}$, its derivative with respect to $\mathbf{H}_{t-1}$ stays close to the identity when $\mathbf{Z}_t$ is close to 1, so gradients can flow over many steps without vanishing; as the lecture notes put it, the reset gate captures short-term dependencies and the update gate long-term ones. A GRU layer has $3(dh + h^2 + h)$ parameters, three times as many as a simple RNN; with the two bias vectors that Keras uses in each block, the GRU of Task~1 has $3(dh + h^2 + 2h) = 15{,}360$.
+
+\subsection{Long Short-Term Memory (LSTM)}
+
+The Long Short-Term Memory (LSTM) unit \cite{hochreiter1997} has, in addition to the hidden state $\mathbf{H}_t$, a separate \emph{memory cell} $\mathbf{C}_t$ regulated by three gates. As in the GRU, each gate is calculated from a linear combination of $\mathbf{X}_t$ and $\mathbf{H}_{t-1}$ and a logistic function, for example $\mathbf{I}_t = \sigma(\mathbf{X}_t\mathbf{W}_{xi} + \mathbf{H}_{t-1}\mathbf{W}_{hi} + \mathbf{b}_i)$. The \emph{input gate} $\mathbf{I}_t$ determines how much new information is written into the cell at time $t$, the \emph{forget gate} $\mathbf{F}_t$ how much of the previous memory is kept, and the \emph{output gate} $\mathbf{O}_t$ how much of the current memory contributes to the hidden state. The new information is proposed by the \emph{input node} $\tilde{\mathbf{C}}_t$:
+\begin{gather*}
+\tilde{\mathbf{C}}_t = \tanh\left(\mathbf{X}_t\mathbf{W}_{xc} + \mathbf{H}_{t-1}\mathbf{W}_{hc} + \mathbf{b}_c\right),\\
+\mathbf{C}_t = \mathbf{F}_t \odot \mathbf{C}_{t-1} + \mathbf{I}_t \odot \tilde{\mathbf{C}}_t, \qquad
+\mathbf{H}_t = \mathbf{O}_t \odot \tanh(\mathbf{C}_t).
+\end{gather*}
+Hence if $\mathbf{F}_t = 1$ and $\mathbf{I}_t = 0$ over consecutive steps, $\mathbf{C}_t$ remains constant, and as the cell is updated by addition rather than by repeated multiplication, the vanishing gradient problem is reduced. An LSTM layer has $4(dh + h^2 + h)$ parameters, one third more than the equivalent GRU (20,224 for Task~1). Figure~\ref{fig:th-gates} compares the two types of unit.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.78\linewidth]{fig_gates.pdf}
+\caption{Inside a GRU cell (left) and an LSTM cell (right).}
+\label{fig:th-gates}
+\end{figure}
+
+Compared with an LSTM, a GRU thus has no separate memory, only two gates and fewer parameters. There seems to be little difference in performance between the two in most applications, so we include both, as well as the simple RNN, in Task~1.
+
+\subsection{Deep and Bidirectional RNNs}
+
+Several RNN layers can be stacked on top of one another to form a \emph{deep RNN}, in which, at each time step, layer $l$ receives inputs from layer $l-1$ at the current step and from itself at the previous step; all recurrent parts of our models have a single layer. Alternatively, or in addition, a second set of layers can read the sequence from right to left. In such a \emph{bidirectional} RNN \cite{schuster1997}, the hidden states of the two directions are concatenated, $\mathbf{H}_t = [\overrightarrow{\mathbf{H}}_t ;\ \overleftarrow{\mathbf{H}}_t]$, so that each time step is interpreted from all previous and all subsequent values. This requires the complete sequence to be known, which is unproblematic when the sequence consists of the columns of an image. In Task~3, a bidirectional LSTM (BiLSTM) thus tells each column which digit of the string it belongs to.
+
+% =====================================================================
+\section{Encoder--Decoder Architecture}\label{sec:th-seq2seq}
+
+\subsection{Encoder and Decoder}
+
+Often, as in machine translation, the required output sequence has a different length from the input sequence; in the example of Chapter~8, ``Hello world'' becomes ``Bonjour le monde''. A natural approach is then the \emph{encoder--decoder} architecture: one network, the \emph{encoder}, reads the input and summarises it, and a second, the \emph{decoder}, produces the output. If both are RNNs, the model is generally called a sequence-to-sequence (Seq2Seq) model \cite{cho2014,sutskever2014}. The encoder is an RNN of one of the types above, calculating $\mathbf{h}_t = f(\mathbf{x}_t, \mathbf{h}_{t-1})$, and its states are normally summarised by a single context vector $\mathbf{c}$, usually the last state $\mathbf{h}_T$. The decoder models the conditional distribution of each element $y_{t'}$ of the output sequence given the preceding elements and $\mathbf{c}$. It is normally also an RNN, calculating a state $\mathbf{s}_{t'}$ at each step $t'$ from the previous output $y_{t'-1}$, $\mathbf{c}$ and $\mathbf{s}_{t'-1}$:
+\[
+\mathbf{s}_{t'} = g(y_{t'-1}, \mathbf{c}, \mathbf{s}_{t'-1}),
+\]
+starting from $\mathbf{s}_0 = \mathbf{h}_T$. The model is illustrated in Figure~\ref{fig:th-seq2seq}.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_seq2seq.pdf}
+\caption{A sequence-to-sequence model; dashed arrows feed each output to the next decoder step.}
+\label{fig:th-seq2seq}
+\end{figure}
+
+An appropriate output layer is applied to each $\mathbf{s}_{t'}$ to give the predictions: usually a softmax if the output is a sequence of symbols from some vocabulary, or a single linear unit if a number is required. The value $y_0$ used to start the sequence is a special ``start of sequence'' token, \tok{bos}, or, for a time series, the last observed value. Outputs are generated until an ``end of sequence'' token \tok{eos} is predicted, or up to a maximum number of steps. The course sample code for air-pollution forecasting uses a simpler decoder that receives a copy of $\mathbf{c}$ at every step (\code{RepeatVector}) and never its previous outputs; Task~2 compares the two.
+
+\subsection{Loss Function and Teacher Forcing}
+
+For a sequence of symbols, the decoder outputs are converted to probabilities with a softmax, and the negative log-likelihood, that is, the cross-entropy loss, is calculated for each true symbol and averaged. The \tok{pad} symbols used to give all sequences the same length are excluded, but \tok{eos} is included so that the model learns when to stop. For numeric outputs, the mean squared error (MSE) over all time steps is used. In both cases, the ``previous'' output passed to the next step during training is usually the true value; this \emph{teacher forcing} \cite{williams1989} speeds up convergence and stabilises training, but at test time the model receives its own, possibly wrong, previous predictions, so errors can build up over the sequence. This mismatch can be reduced by feeding the model its own prediction with some probability $p$ during training (\emph{scheduled sampling} \cite{bengio2015}), which we try in Task~2.
+
+\subsection{Prediction: Greedy Search and Beam Search}
+
+At test time, the prediction at each step is passed on as the input of the next. The simplest method, \emph{greedy search}, chooses the symbol with the maximum probability at each step, but once an error has occurred there is no opportunity to correct it. Alternatively, \emph{beam search} (Chapter~8) keeps the $k$ best sequences, where $k$ is the beam size: at each step each of these $k$ sequences is extended by every symbol of the vocabulary $\mathcal{Y}$, and the best $k$ of the $k|\mathcal{Y}|$ sequences are retained. At the end, the sequence maximising $L^{-\alpha}\sum_{t'=1}^{L} \log P(y_{t'} \mid y_{<t'}, \mathbf{c})$ is chosen, where $L$ is its length and $\alpha = 0.75$ following \cite{d2l}; dividing by $L^{\alpha}$ avoids a bias towards shorter sequences. Beam search with $k = 1$ is equivalent to greedy search. Both methods are compared in Task~3.
+
+% =====================================================================
+\section{Attention Mechanisms}\label{sec:th-att}
+
+\subsection{Attention as a Weighted Average}
+
+As described above, the whole input sequence is represented to the decoder by the single vector $\mathbf{c}$. Not only must this vector contain all the information required to generate the complete output, which becomes a bottleneck for long inputs \cite{bahdanau2015}, but each output step will generally need a different part of the input; to predict the third digit of a number, for example, it helps to ``look at'' mainly the third digit in the image. It is therefore desirable to calculate a separate context vector $\mathbf{c}_{t'}$ for each output step $t'$. Attention does this by taking a weighted mean of all the encoder states $\mathbf{h}_i$:
+\[
+\mathbf{c}_{t'} = \sum_{i=1}^{T} \alpha_{t',i}\, \mathbf{h}_i, \qquad
+\alpha_{t',i} = \frac{\exp(e_{t',i})}{\sum_{j=1}^{T} \exp(e_{t',j})},
+\]
+so that $\mathbf{s}_{t'} = g(y_{t'-1}, \mathbf{c}_{t'}, \mathbf{s}_{t'-1})$. The scores $e_{t',i}$ measure the relevance of each input position $i$ to output step $t'$, and exponentiating and dividing by the sum over all positions makes the weights $\alpha_{t',i}$ positive and sum to 1. In the vocabulary of attention, the decoder state is the \emph{query}, and the encoder states $\mathbf{h}_i$ are both the \emph{keys} and the \emph{values}.
+
+\subsection{Additive (Bahdanau) Attention}
+
+In the original paper of Bahdanau et al. \cite{bahdanau2015}, $e_{t',i}$ is calculated as
+\[
+e_{t',i} = \mathbf{v}^{\top} \tanh\left(\mathbf{W}_1 \mathbf{h}_i + \mathbf{W}_2 \mathbf{s}_{t'-1}\right),
+\]
+that is, by a small neural network with one hidden layer, with the previous decoder state $\mathbf{s}_{t'-1}$ as the query; $\mathbf{W}_1$, $\mathbf{W}_2$ and $\mathbf{v}$ are learned as part of the whole model. Figure~\ref{fig:th-att} shows the calculations at one decoder step.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.7\linewidth]{fig_attention.pdf}
+\caption{Additive attention at decoder step $t'$.}
+\label{fig:th-att}
+\end{figure}
+
+Each $\mathbf{h}_i$ is thus compared with $\mathbf{s}_{t'-1}$ and converted to a weight $\alpha_{t',i}$, and the $\mathbf{h}_i$ are combined with these weights to form $\mathbf{c}_{t'}$. The TensorFlow Addons tutorial on attention cited in Chapter~8 \cite{tfnmt} includes this additive score and the alternatives of Luong et al. \cite{luong2015}, which multiply $\mathbf{s}_{t'-1}$ and $\mathbf{h}_i$ in some way, for example through the dot product $\mathbf{s}^{\top}\mathbf{h}$. We use only additive attention, whose cost, $T$ scores per output step, is small for our sizes (24 hours or 64 image columns, at most 9 output steps).
+
+\subsection{Attention with a Single Output}
+
+An equivalent form of attention can also be used where there is no decoder. In Task~1, all the states $\mathbf{h}_1, \dots, \mathbf{h}_T$ returned by the recurrent layer are used, with $\mathbf{h}_T$ as the query, and $[\mathbf{c}; \mathbf{h}_T]$ is passed to the output layer, which allows direct ``reference'' back to any hour of the input window. We regard the weights $\alpha_{t',i}$ simply as an aid to understanding how a model works, not as a causal explanation.
+
+% =====================================================================
+\section{Convolutional Encoders for Image-to-Sequence}\label{sec:th-cnn}
+
+Features of interest in the images of Task~3, such as curves, straight lines and closed loops, can be detected by the convolutional neural networks (CNNs) of Chapter~5. A convolutional layer applies a number of small matrices (kernels), typically $3 \times 3$, at all positions of its input, so a feature is detected wherever it occurs. The outputs of each layer are standardised over the minibatch (batch normalisation \cite{ioffe2015}), passed through a non-linear function (we use the ReLU, $\max(0, x)$) and usually reduced in size by max pooling. VGG-type networks \cite{simonyan2015} consist of a series of blocks, each with several $3 \times 3$ convolutional layers and a pooling layer. The resulting three-dimensional array must become a sequence before it can be fed to an RNN. Following others who have applied these methods to images of a line of characters \cite{shi2017}, we reduce the vertical dimension more than the horizontal one: from a $32 \times 256$ input, four blocks give an array 2 high, 64 wide and with 256 channels, because the first two blocks halve both dimensions and the last two pool only vertically. This keeps fairly detailed information along the line, to distinguish adjacent digits. Read column by column, the array gives 64 time steps, each with $2 \times 256 = 512$ inputs, which are read by a BiLSTM and an attention decoder (Section~\ref{sec:t3-model}).
+
+% =====================================================================
+\section{Training and Evaluation}\label{sec:th-train}
+
+\subsection{Optimisation and Regularisation}
+
+All models are trained by minibatch gradient descent with the Adam algorithm \cite{kingma2015}, which uses exponentially weighted means of the gradient and of its square to choose an appropriate step length for each parameter. We use the default values of Keras \cite{keras} and a learning rate $\eta = 0.001$; for Task~3, $\eta$ is halved when the validation loss has not improved for a set number of epochs. The training set is used to estimate the parameters, the validation set to select models and settings and to stop training, and the test set only at the end. Overfitting is reduced by \emph{dropout} \cite{srivastava2014}, which sets units to zero with probability $p$ during training, by \emph{early stopping}, which stops when the validation metric has not improved for a set number of epochs (the ``patience'') and returns to the best parameters, and, for Task~3, by data \emph{augmentation}. As results vary with the random initialisation, the main configurations are fitted several times (five times in Tasks~1--2, three for the main model of Task~3); the mean prediction of several fits, an \emph{ensemble}, is usually more accurate than a single fit, as their errors partly cancel, and it gives the final models of Tasks~1 and~2.
+
+\subsection{Evaluation Metrics}
+
+We are required to calculate four statistics to evaluate the predictions $p_i$, $i = 1, \dots, n$, of the observed values $o_i$. Writing $\bar o$ and $\bar p$ for the means of the $o_i$ and the $p_i$ (Chapter~2.1):
+\begin{align*}
+R^2 &= \left[\frac{\sum_i (o_i - \bar o)(p_i - \bar p)}{\sqrt{\sum_i (o_i - \bar o)^2 \sum_i (p_i - \bar p)^2}}\right]^2, &
+\mathrm{NSE} &= 1 - \frac{\sum_i (o_i - p_i)^2}{\sum_i (o_i - \bar o)^2},\\
+\mathrm{MAE} &= \frac{1}{n}\sum_i |o_i - p_i|, &
+\mathrm{RMSE} &= \sqrt{\frac{1}{n}\sum_i (o_i - p_i)^2}.
+\end{align*}
+\Rsq\ is simply the square of the correlation coefficient between observations and predictions, so it is unaffected by a constant bias or by multiplying all predictions by a positive constant. The Nash--Sutcliffe efficiency (NSE) \cite{nash1970} measures the reduction in the sum of squared errors compared with predicting $\bar o$ for all $i$: 1 corresponds to a perfect fit, 0 to no improvement on the overall mean, and negative values to worse performance. NSE is reduced by bias or a wrong scale of the predictions, so it never exceeds \Rsq, and a large gap between the two indicates one or both of these problems (the ``\Rsq\ score'' of scikit-learn is in fact the NSE). MAE and RMSE give the average error in the original units, with RMSE more affected by a few very large errors, such as a missed pollution peak. In Tasks~1--2 we use the validation NSE to choose between models and calculate all four statistics on the test set. In the tables, statistics to be maximised are marked with $\uparrow$ and those to be minimised with $\downarrow$, and the best values are shown in bold (for the final models, the test results).
+
+For Task~2 there are five predicted and five observed values for each forecast origin. We calculate the statistics separately for each of the five steps, to show the deterioration with increasing lead time, and \emph{pooled} over all five steps; the pooled NSE and \Rsq\ are not averages of the per-step values, because the variances in their denominators are taken over all observations together. For Task~3, the standard statistics are the \emph{sequence accuracy}, the proportion of strings read completely correctly; the \emph{character error rate} (CER), the number of insertions, deletions and substitutions that change the predicted into the true string (the Levenshtein distance \cite{levenshtein1966}), summed over all images and divided by the number of true digits; and the \emph{length accuracy}, the proportion of strings with the correct number of digits. To calculate the other four statistics as well, we convert the strings to numbers in two ways. Approach~A reads each string as a single number and calculates the statistics separately for each true length. Approach~B aligns the two strings on the right, pads the shorter one with zeros on the left, and uses every pair of aligned digits. As digits are categories, it seems inappropriate to regard an error of 5 (reading 4 as 9) as five times as bad as an error of 1 (reading 4 as 5), so we regard sequence accuracy and CER as the main statistics of Task~3.
+
+\subsection{Baselines and Confidence Intervals}
+
+A complex model is only useful if it beats simpler methods, so the forecasting tasks use three ``naive'' baselines: \emph{persistence}, the last observed value; the value at the \emph{same hour of the previous day}; and a multiple \emph{linear regression} (Chapter~2.1) on all inputs. As test statistics are subject to sampling variability, we calculate approximate 95\% confidence intervals (CIs) by the bootstrap \cite{efron1993}: 2,000 samples of the same size as the test set are drawn with replacement, the statistic is calculated for each, and the 2.5th and 97.5th percentiles give the CI. When two models are compared, both are scored on each bootstrap sample and the CI is calculated for their difference (a \emph{paired} bootstrap). As the input windows of successive forecasts overlap substantially and their errors are likely to be correlated, we resample whole days in Tasks~1 and~2 (a \emph{block} bootstrap \cite{kunsch1989}). There is no such correlation between images, so in Task~3 we resample individual images, and we also calculate an interval that resamples writers (Section~\ref{sec:t3-results}).

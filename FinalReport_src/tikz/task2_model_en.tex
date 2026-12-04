@@ -1,0 +1,52 @@
+\input{head}
+\begin{document}
+\begin{tikzpicture}[dec/.style={box, text width=1.6cm, minimum height=1.35cm}]
+% ---------------- encoder
+\node[box, text width=2.35cm, minimum height=1.35cm] (in) at (0,0) {\textbf{Input}\\24 hours ($t-23 \dots t$)\\$\times$ 14 variables};
+\node[box, text width=2.0cm, minimum height=1.35cm] (enc) at (3.35,0) {\textbf{Encoder}\\GRU, 64 units\\$\to \mathbf{h}_1 \dots \mathbf{h}_{24}$};
+\draw[arr] (in) -- (enc);
+% ---------------- decoder: steps 1, 2, ..., 5
+\node[dec] (d1) at (6.55,0) {\textbf{Decoder}\\GRUCell\\step 1};
+\node[dec] (d2) at (9.35,0) {\textbf{Decoder}\\GRUCell\\step 2};
+\node[font=\Large, text=ink2] (dd) at (11.45,0) {$\cdots$};
+\node[dec] (d5) at (13.55,0) {\textbf{Decoder}\\GRUCell\\step 5};
+% states (upper lane)
+\draw[arr] ([yshift=0.32cm]enc.east) -- node[lab, above] {$\mathbf{s}_0 = \mathbf{h}_{24}$} ([yshift=0.32cm]d1.west);
+\draw[arr] ([yshift=0.32cm]d1.east) -- node[lab, above] {$\mathbf{s}_1$} ([yshift=0.32cm]d2.west);
+\draw[arr] ([yshift=0.32cm]d2.east) -- node[lab, above] {$\mathbf{s}_2$} ([yshift=0.32cm]dd.west);
+\draw[arr] ([yshift=0.32cm]dd.east) -- node[lab, above] {$\mathbf{s}_4$} ([yshift=0.32cm]d5.west);
+% ---------------- attention
+\node[att, text width=8.6cm, minimum height=1.25cm] (att) at (10.05,2.55) {\textbf{Bahdanau attention}, recomputed at every step $k$: the query is the previous decoder state $\mathbf{s}_{k-1}$\\$\to$ weights $\alpha_{k,1} \dots \alpha_{k,24}$ over the 24 hours, context $\mathbf{c}_k = \sum_i \alpha_{k,i}\, \mathbf{h}_i$};
+\draw[arr] (enc.north) |- node[lab, above, pos=0.75] {$\mathbf{h}_1 \dots \mathbf{h}_{24}$} (att.west);
+\draw[arr] (att.south -| d1) -- node[lab, right] {$\mathbf{c}_1$} (d1.north);
+\draw[arr] (att.south -| d2) -- node[lab, right] {$\mathbf{c}_2$} (d2.north);
+\draw[arr] (att.south -| d5) -- node[lab, right] {$\mathbf{c}_5$} (d5.north);
+% ---------------- outputs of each step
+\node[res, text width=1.6cm, minimum height=0.95cm] (o1) at (6.55,-2.35) {$\hat y$ at $t+1$};
+\node[res, text width=1.6cm, minimum height=0.95cm] (o2) at (9.35,-2.35) {$\hat y$ at $t+2$};
+\node[font=\Large, text=ink2] (od) at (11.45,-2.35) {$\cdots$};
+\node[res, text width=1.6cm, minimum height=0.95cm] (o5) at (13.55,-2.35) {$\hat y$ at $t+5$};
+\node[box, text width=2.0cm, minimum height=0.95cm, draw=warm] (o0) at (3.35,-2.35) {PM2.5 at $t$\\(known)};
+\foreach \d/\o in {d1/o1, d2/o2, d5/o5}
+  \draw[arr] (\d.south) -- node[lab, right] {Dense(1)} (\o.north);
+\draw[arr] (in.south) |- (o0.west);
+% ---------------- previous value fed to the next step (lower lane)
+\foreach \o/\d/\x in {o0/d1/5.05, o1/d2/7.95, o2/dd/10.55, od/d5/12.35}
+  \draw[feed] (\o.east) -| (\x,-0.36) -- ([yshift=-0.36cm]\d.west);
+% ---------------- legend
+\node[font=\footnotesize, text=ink2, align=left, anchor=north west, text width=15.2cm] (legend) at (-1.2,-3.15) {%
+\textbf{Decoder step $k$} receives $[\,$PM2.5 of the previous step$\,;\ \sin/\cos$ time features of hour $t+k\,;\ \mathbf{c}_k\,]$ and the state $\mathbf{s}_{k-1}$; it outputs $[\mathbf{s}_k; \mathbf{c}_k]$ $\to$ Dropout 0.2 $\to$ Dense(1) $\to \hat y$ at $t+k$.\\
+{\color{warm}\textbf{Dashed arrows:}} in training the decoder receives the \emph{true} PM2.5 of the previous step (teacher forcing); when forecasting it receives its own forecast $\hat y$ of the previous step. Step 1 always receives PM2.5 at $t$.};
+\begin{scope}[on background layer]
+\node[draw=ink2, dashed, sharp corners, fit=(in)(att)(o5)(legend), inner xsep=8pt, inner ysep=8pt] (single) {};
+\end{scope}
+\node[anchor=south west, font=\small\bfseries, text=ink] at ([yshift=1pt]single.north west) {One model: Seq2Seq GRU + attention (50,178 parameters)};
+% ---------------- average of 5 seeds
+\node[box, text width=4.6cm, minimum height=1.1cm, below=1.25cm of single.south west, anchor=north west, xshift=0.1cm] (seeds) {5 training runs of the model above\\(seeds 0--4), each converted to µg/m³};
+\node[box, text width=3.2cm, minimum height=1.1cm, right=1.0cm of seeds] (avg) {\textbf{Average}\\of the 5 forecasts};
+\node[res, text width=3.6cm, minimum height=1.1cm, right=0.9cm of avg] (final) {\textbf{Final forecast}\\PM2.5 at $t+1 \dots t+5$};
+\draw[arr] (seeds) -- (avg);
+\draw[arr] (avg) -- (final);
+\node[anchor=south west, font=\small\bfseries, text=ink] at ([yshift=4pt]seeds.north west) {Final model: average of 5 seeds};
+\end{tikzpicture}
+\end{document}

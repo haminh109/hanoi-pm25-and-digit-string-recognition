@@ -1,0 +1,47 @@
+\input{head}
+\begin{document}
+\begin{tikzpicture}[ecell/.style={cell, draw=okc, fill=okbg, minimum width=1.05cm}]
+% ---------------- encoder states (keys and values)
+\foreach \i/\x/\h in {1/0/{\mathbf{h}_1}, 2/1.6/{\mathbf{h}_2}, 3/3.2/{\mathbf{h}_3}, 5/6.4/{\mathbf{h}_T}} {
+  \node[ecell] (h\i) at (\x,0) {$\h$};
+}
+\node[font=\Large, text=ink2] at (4.8,0) {$\cdots$};
+\node[lab, text=okc, anchor=north] at (3.2,-0.55) {encoder states (keys and values)};
+% ---------------- scores
+\foreach \i in {1,2,3,5} {
+  \node[op, minimum size=0.9cm, font=\scriptsize] (e\i) at (h\i |- 0,1.55) {$e_{t',\i}$};
+  \draw[arr] (h\i) -- (e\i);
+}
+\node[op, minimum size=0.9cm, font=\scriptsize] (e5) at (h5 |- 0,1.55) {$e_{t',T}$};
+\node[font=\Large, text=ink2] at (4.8,1.55) {$\cdots$};
+% ---------------- query bus
+\node[att, text width=2.25cm] (q) at (-3.1,2.6) {decoder state\\$\mathbf{s}_{t'-1}$ (query)};
+\draw[draw=accent, line width=0.7pt] (q.east) -- (6.75,2.6);
+\foreach \i in {1,2,3,5} \draw[-{Stealth[length=1.8mm]}, draw=accent, line width=0.6pt] ([xshift=-0.2cm]e\i.north |- 0,2.6) -- ([xshift=-0.2cm]e\i.north);
+\node[font=\small, text=accent, anchor=west, align=left] at (7.15,1.55) {score of position $i$:\\$e_{t',i} = \mathbf{v}^{\top}\tanh(\mathbf{W}_1\mathbf{h}_i + \mathbf{W}_2\mathbf{s}_{t'-1})$};
+% ---------------- softmax (score arrows jump over the query bus)
+\node[box, minimum width=7.7cm, minimum height=0.62cm] (sm) at (3.2,3.55) {softmax over $i = 1, \dots, T$: weights sum to 1};
+\foreach \i in {1,2,3,5} \draw[arr, halo] ([xshift=0.2cm]e\i.north) -- ([xshift=0.2cm]e\i.north |- sm.south);
+% ---------------- weights as bars
+\draw[ink2, line width=0.4pt] (-0.6,4.2) -- (7.0,4.2);
+\foreach \i/\v in {1/0.16, 2/0.92, 3/0.40, 5/0.10} {
+  \fill[accent!75] ($(h\i |- 0,4.2)+(-0.22,0)$) rectangle ++(0.44,\v);
+}
+\foreach \i/\n in {1/1, 2/2, 3/3, 5/T} \node[lab, anchor=west] at ($(h\i |- 0,4.2)+(0.24,0.13)$) {$\alpha_{t',\n}$};
+\node[font=\Large, text=ink2] at (4.8,4.45) {$\cdots$};
+% ---------------- weighted sum
+\node[res, text width=4.9cm] (ctx) at (3.2,6.0) {context $\mathbf{c}_{t'} = \sum_{i} \alpha_{t',i}\,\mathbf{h}_i$\\{\scriptsize weighted average of the encoder states}};
+\draw[arr] (3.2,5.2) -- (ctx.south);
+\draw[draw=okc, line width=0.6pt, dashed, halo] (h1.west) -- ++(-1.0,0) |- (ctx.west);
+\node[lab, text=okc, rotate=90, anchor=south] at (-1.68,4.3) {values $\mathbf{h}_1, \dots, \mathbf{h}_T$};
+% ---------------- decoder step
+\node[cell, minimum width=1.5cm, minimum height=1.0cm] (s) at (9.6,6.0) {$\mathbf{s}_{t'}$};
+\draw[arr] (ctx.east) -- node[lab, above] {$\mathbf{c}_{t'}$} (s.west);
+\node[io] (yin) at (9.6,4.45) {$y_{t'-1}$};
+\draw[arr] (yin) -- (s);
+\node[io] (yout) at (9.6,7.45) {$y_{t'}$};
+\draw[arr] (s) -- (yout);
+\draw[arr, draw=accent] (q.north) |- (8.6,7.05) -- ([xshift=0.25cm]s.north west);
+\node[lab, text=accent, anchor=south] at (3.2,7.05) {$\mathbf{s}_{t'-1}$ also updates the decoder: $\mathbf{s}_{t'} = g(y_{t'-1}, \mathbf{c}_{t'}, \mathbf{s}_{t'-1})$};
+\end{tikzpicture}
+\end{document}

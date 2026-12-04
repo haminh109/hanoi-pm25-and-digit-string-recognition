@@ -1,0 +1,36 @@
+\input{head}
+\begin{document}
+\begin{tikzpicture}[
+  box/.style={draw=boxline, sharp corners, align=center, font=\small, minimum height=1.55cm, fill=white, inner sep=4pt, text=ink, line width=0.6pt},
+  att/.style={box, fill=warmbg},
+  res/.style={box, fill=outbg, text=white},
+  node distance=0.7cm]
+% ---- top row: input -> GRU -> attention -> output layer
+\node[box, text width=2.75cm] (in) {\textbf{Input}\\24 hours ($t-23 \dots t$)\\$\times$ 14 variables\\(column 0 is PM2.5)};
+\node[box, text width=2.25cm, right=of in] (gru) {\textbf{GRU}\\64 units\\$\to \mathbf{h}_1, \dots, \mathbf{h}_{24}$};
+\node[att, text width=3.3cm, right=1.25cm of gru] (att) {\textbf{Bahdanau attention}\\query: $\mathbf{h}_{24}$\\$\to$ weights $\alpha_1, \dots, \alpha_{24}$\\$\mathbf{c} = \sum_i \alpha_i \mathbf{h}_i$};
+\node[box, text width=2.9cm, right=0.9cm of att] (dense) {Concatenate $[\mathbf{c}\,;\,\mathbf{h}_{24}]$\\Dropout 0.2\\Dense(1)\\$\to$ change $\Delta$};
+% ---- bottom row: add PM2.5 at t -> forecast
+\node[circle, draw=warm, line width=0.9pt, fill=warmbg, minimum size=0.8cm, font=\large, text=warm, below=1.05cm of dense] (plus) {$+$};
+\node[res, text width=2.9cm, minimum height=1.2cm] (out) at (att |- plus) {\textbf{Forecast}\\PM2.5 at $t+2$};
+\draw[arr] (in) -- (gru);
+\draw[arr] (gru) -- node[lab, above] {$\mathbf{h}_1 \dots \mathbf{h}_{24}$} (att);
+\draw[arr] (att) -- node[lab, above] {$\mathbf{c}$} (dense);
+\draw[arr] (dense) -- node[lab, right] {$\Delta$} (plus);
+\draw[arr] (plus) -- (out);
+\coordinate (skipy) at ($(plus.south)+(0,-0.55)$);
+\draw[arr, draw=warm, line width=0.9pt] (in.south) -- (in.south |- skipy) -- (plus.south |- skipy) -- (plus.south);
+\node[lab, text=warm, anchor=north] (skiplab) at ($(in.south |- skipy)!0.5!(plus.south |- skipy)+(0,-0.05)$) {skip connection: PM2.5 at $t$ (log scale, standardised) is added directly, so the network only learns the 2-hour change $\Delta$};
+\begin{scope}[on background layer]
+\node[draw=ink2, dashed, sharp corners, fit=(in)(dense)(out)(skiplab), inner xsep=8pt, inner ysep=8pt] (single) {};
+\end{scope}
+\node[anchor=south west, font=\small\bfseries, text=ink] at ([yshift=1pt]single.north west) {One model: GRU + attention, learning the change (23,874 parameters)};
+% ---- average of 5 seeds
+\node[box, text width=4.6cm, minimum height=1.1cm, below=1.25cm of single.south west, anchor=north west, xshift=0.1cm] (seeds) {5 training runs of the model above\\(seeds 0--4), each converted to µg/m³};
+\node[box, text width=3.2cm, minimum height=1.1cm, right=1.0cm of seeds] (avg) {\textbf{Average}\\of the 5 forecasts};
+\node[res, text width=3.2cm, minimum height=1.1cm, right=0.9cm of avg] (final) {\textbf{Final forecast}\\PM2.5 at $t+2$};
+\draw[arr] (seeds) -- (avg);
+\draw[arr] (avg) -- (final);
+\node[anchor=south west, font=\small\bfseries, text=ink] at ([yshift=4pt]seeds.north west) {Final model: average of 5 seeds};
+\end{tikzpicture}
+\end{document}
