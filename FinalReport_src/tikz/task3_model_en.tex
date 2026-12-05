@@ -1,0 +1,46 @@
+\input{head}
+\begin{document}
+\begin{tikzpicture}[dec/.style={box, text width=1.5cm, minimum height=1.35cm}]
+% ---------------- encoder: input image -> CNN -> BiLSTM
+\node[box, text width=2.9cm] (in) at (0,2.75) {\includegraphics[width=2.9cm]{sample_20369.png}\\[2pt]\textbf{Input image}\\$32 \times 256$, greyscale,\\padded with black};
+\node[box, text width=2.6cm, minimum height=1.35cm] (cnn) at (0,0) {\textbf{CNN}\\4 VGG-style blocks\\$\to$ 64 columns\\$\to$ Dense(256)};
+\node[box, text width=2.1cm, minimum height=1.35cm] (enc) at (3.45,0) {\textbf{Encoder}\\BiLSTM\\$2 \times 128$ units\\$\to \mathbf{h}_1 \dots \mathbf{h}_{64}$};
+\draw[arr] (in) -- (cnn);
+\draw[arr] (cnn) -- (enc);
+% ---------------- decoder: steps 1, 2, ..., 6 (at most 9)
+\node[dec] (d1) at (6.55,0) {\textbf{Decoder}\\LSTMCell\\step 1};
+\node[dec] (d2) at (9.25,0) {\textbf{Decoder}\\LSTMCell\\step 2};
+\node[font=\Large, text=ink2] (dd) at (11.3,0) {$\cdots$};
+\node[dec] (d6) at (13.35,0) {\textbf{Decoder}\\LSTMCell\\step 6};
+% states (upper lane)
+\draw[arr] ([yshift=0.32cm]enc.east) -- node[lab, above] {$\mathbf{s}_0$} ([yshift=0.32cm]d1.west);
+\draw[arr] ([yshift=0.32cm]d1.east) -- node[lab, above] {$\mathbf{s}_1$} ([yshift=0.32cm]d2.west);
+\draw[arr] ([yshift=0.32cm]d2.east) -- node[lab, above] {$\mathbf{s}_2$} ([yshift=0.32cm]dd.west);
+\draw[arr] ([yshift=0.32cm]dd.east) -- node[lab, above] {$\mathbf{s}_5$} ([yshift=0.32cm]d6.west);
+% ---------------- attention
+\node[att, text width=8.3cm, minimum height=1.25cm] (att) at (9.9,2.75) {\textbf{Bahdanau attention}, recomputed at every step $t'$:\\the query is the previous decoder state $\mathbf{s}_{t'-1}$\\$\to$ weights $\alpha_{t',1} \dots \alpha_{t',64}$ over the 64 columns,\\context $\mathbf{c}_{t'} = \sum_i \alpha_{t',i}\, \mathbf{h}_i$};
+\draw[arr] (enc.north) |- node[lab, above, pos=0.75] {$\mathbf{h}_1 \dots \mathbf{h}_{64}$} (att.west);
+\draw[arr] (att.south -| d1) -- node[lab, right] {$\mathbf{c}_1$} (d1.north);
+\draw[arr] (att.south -| d2) -- node[lab, right] {$\mathbf{c}_2$} (d2.north);
+\draw[arr] (att.south -| d6) -- node[lab, right] {$\mathbf{c}_6$} (d6.north);
+% ---------------- symbol read at each step
+\node[res, text width=1.5cm, minimum height=0.95cm] (o1) at (6.55,-2.35) {\textbf{2}};
+\node[res, text width=1.5cm, minimum height=0.95cm] (o2) at (9.25,-2.35) {\textbf{0}};
+\node[font=\Large, text=ink2] (od) at (11.3,-2.35) {$\cdots$};
+\node[res, text width=1.5cm, minimum height=0.95cm] (o6) at (13.35,-2.35) {\tok{eos}};
+\node[box, text width=2.1cm, minimum height=0.95cm, draw=warm] (o0) at (3.45,-2.35) {\tok{bos}\\(start symbol)};
+\foreach \d/\o in {d1/o1, d2/o2, d6/o6}
+  \draw[arr] (\d.south) -- node[lab, right] {Dense(13)} (\o.north);
+% ---------------- previous symbol fed to the next step (lower lane)
+\foreach \o/\d/\x in {o0/d1/5.05, o1/d2/7.9, o2/dd/10.55, od/d6/12.05}
+  \draw[feed] (\o.east) -| (\x,-0.36) -- ([yshift=-0.36cm]\d.west);
+% ---------------- legend
+\node[font=\footnotesize, text=ink2, align=left, anchor=north west, text width=15.6cm] (legend) at (-1.55,-3.15) {%
+\textbf{Decoder step $t'$} receives $[\,$embedding of the previous symbol$\,;\ \mathbf{c}_{t'}\,]$ and the state $\mathbf{s}_{t'-1}$; it outputs $[\mathbf{s}_{t'}; \mathbf{c}_{t'}]$ $\to$ Dropout 0.3 $\to$ Dense(13) with softmax $\to$ the next symbol. $\mathbf{s}_0$ joins the final states of the two directions of the BiLSTM.\\
+{\color{warm}\textbf{Dashed arrows:}} in training the decoder receives the true previous symbol (teacher forcing); when reading it receives the symbol it has just predicted (greedy search). Step 1 always receives \tok{bos}; reading stops at \tok{eos}, after at most 9 steps.};
+\begin{scope}[on background layer]
+\node[draw=ink2, dashed, sharp corners, fit=(in)(att)(o6)(legend), inner xsep=8pt, inner ysep=8pt] (single) {};
+\end{scope}
+\node[anchor=south west, font=\small\bfseries, text=ink] at ([yshift=1pt]single.north west) {Main model: CNN--BiLSTM encoder and LSTM decoder with attention (2,318,669 parameters)};
+\end{tikzpicture}
+\end{document}

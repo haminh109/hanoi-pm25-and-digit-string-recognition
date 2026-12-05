@@ -1,24 +1,24 @@
 % =====================================================================
 \section{Task 3 -- Image-to-Sequence Prediction}\label{sec:t3}
 
-For this task we chose the first topic offered by the assignment, \emph{handwritten digit sequence recognition}.
+We chose the assignment's first topic: handwritten digit sequence recognition.
 
 \subsection{Dataset Description}\label{sec:t3-data}
 
-We were unable to find an existing data set meeting all our requirements, namely strings of variable length, all digits of each string written by the same person, and knowledge of the identity of that person. We therefore generated the images from two existing data sets. The first is the well-known MNIST data set \cite{lecun1998} of 70,000 single digits of $28 \times 28$ pixels, in the version supplied with Keras: \url{https://keras.io/api/datasets/mnist/}. The second, QMNIST \cite{yadav2019}, is derived from the original data used to construct MNIST and includes extended information, in particular the \emph{writer} of each MNIST digit: \url{https://github.com/facebookresearch/qmnist}.
+We were unable to find an existing data set meeting all our requirements, namely strings of variable length, all digits of each string written by the same person, and knowledge of the identity of that person. We therefore generated the images from two existing data sets. The first is the well-known MNIST data set \cite{lecun1998} of 70,000 single digits of $28 \times 28$ pixels, in the version supplied with Keras: \url{https://keras.io/api/datasets/mnist/}. The second, QMNIST \cite{yadav2019}, is derived from the original data used to construct MNIST and includes extended information, in particular the writer of each MNIST digit: \url{https://github.com/facebookresearch/qmnist}.
 
 It seemed important to us that all digits of one number should be written by the same person, in broadly the same style. Our initial data sets simply placed digits chosen at random from MNIST side by side. On checking them, following the instructor's suggestion, we found that none of the 24,000 images was written entirely by one person; on average, the digits of an image came from 5.5 different people. We therefore constructed new images using only digits by one person. The original data were collected on forms filled in by employees of the US Census Bureau and by high-school students; QMNIST is derived directly from these forms and so provides an identification number for the writer. We confirmed that this matches our version of MNIST by comparing the labels (identical for all 70,000 images) and the images themselves: the median Euclidean distance between an MNIST image and its QMNIST counterpart is 8.7, compared with about 2,200 between two different images of the same digit. Figure~\ref{fig:t3-writers} shows examples with the same labels, without and with the restriction to one writer.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.76\linewidth]{data_writer_comparison.png}
-\caption{The same labels with mixed writers (left, earlier version) and one writer per string (right).}
+\caption{The same labels with mixed writers (earlier version) and one writer per string.}
 \label{fig:t3-writers}
 \end{figure}
 
 On the left, the size, orientation and style of the pen stroke vary considerably between adjacent digits; on the right, the style is fairly consistent and resembles a real handwritten number (images marked v2 were constructed as on the left, and v3, used throughout this task, with one writer per string). Each string is generated as follows: (1) choose a length from 3 to 8 digits and the digits themselves, uniformly at random and independently of the writer; (2) select a writer with enough examples of each required digit; (3) choose general characteristics for the whole string (digit height 19--27 pixels, rotation up to $\pm 7^\circ$, slant, stroke thickness and spacing), which vary only slightly from digit to digit; (4) cut out each digit image and place the digits side by side with gaps of $-3$ to $+6$ pixels, so that some touch or overlap, and apply a slight blur to half of the images.
 
-This gives a main data set of \textbf{24,000 images}, each consisting of 3 to 8 handwritten digits (0--9) in a single row, written by 815 different people in total. All images are 8-bit greyscale PNG files with white digits on a black background, 32 pixels high and between 28 and 256 pixels wide. The label is the string of digits, kept as a character string so as to retain initial zeros (present in about 10\% of cases); we also keep the length, the writer and the individual MNIST images used. Lengths and digits are uniformly distributed, and the ranges of widths overlap considerably between lengths (28--147 pixels for 3 digits, 79--256 for 8 digits), so the model cannot simply infer the number of digits from the extent of the writing. The training, validation and test sets consist of images by entirely different writers (Table~\ref{tab:t3-split}), so the latter two assess the ability of the model to read unknown writers.
+This gives a main data set of \textbf{24,000 images}, each consisting of 3 to 8 handwritten digits (0--9) in a single row, written by 815 different people in total. All images are 8-bit greyscale PNG files with white digits on a black background, 32 pixels high and between 28 and 256 pixels wide. The label is the string of digits, kept as a character string so as to retain initial zeros (present in about 10\% of cases); we also keep the length, the writer and the individual MNIST images used. Lengths and digits are uniformly distributed, and the ranges of widths overlap considerably between lengths (28--147 pixels for 3 digits, 79--256 for 8 digits), so the model cannot simply infer the number of digits from the extent of the writing. The three sets use entirely different writers (Table~\ref{tab:t3-split}), so validation and test assess how well the model reads unknown writers.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -33,51 +33,51 @@ Test & 2,000 & 276 & MNIST test digits \\
 Larger version (experiments) & 60,000 / 10,000 / 10,000 & 431 / 108 / 297 & as above; its test set uses all 297 MNIST test writers \\
 \bottomrule
 \end{tabularx}
-\caption{Data sets of Task~3; no writer appears in two of the main sets.}
+\caption{Writer-independent split of the digit-string images.}
 \label{tab:t3-split}
 \end{table}
 
-The MNIST data set itself divides its writers between the training and test subsets (539 and 297 writers respectively). We therefore use only digits from the test subset for the test strings, and 20\% of the writers of the remaining digits, chosen separately within each group of forms, for validation. We checked that all digits of each image are indeed by the stated writer and, as above, that no writer appears in two sets. In the test subset, students provided on average only about 20 digits each, compared with around 100 for the employees, so students are less well represented among longer strings: they wrote 81\% of the 3-digit strings but only 53\% of the 8-digit strings. For two experiments we also generated a larger data set (60,000\,/\,10,000\,/\,10,000 images) that contains the main sets as its first 20,000, 2,000 and 2,000 images; all other results are based on the 20,000\,/\,2,000\,/\,2,000 split.
+The MNIST data set itself divides its writers between the training and test subsets (539 and 297 writers respectively). We therefore use only digits from the test subset for the test strings, and 20\% of the writers of the remaining digits, chosen separately within each group of forms, for validation. We checked that all digits of each image are indeed by the stated writer and, as above, that no writer appears in two sets. In the test subset, students provided on average only about 20 digits each, compared with around 100 for the employees, so students are less well represented among longer strings: they wrote 81\% of the 3-digit strings but only 53\% of the 8-digit strings. For two experiments we also generated a larger data set (60,000\,/\,10,000\,/\,10,000 images) that contains the main sets as its first 20,000, 2,000 and 2,000 images; all other results use the main sets.
 
 % ---------------------------------------------------------------------
 \subsection{Problem Description}\label{sec:t3-problem}
 
 \textbf{Title:} \emph{Reading handwritten digit strings from images with a CNN--BiLSTM encoder and an attention-based LSTM decoder.}
 
-\textbf{Research objectives:} (1) generate a suitable data set of handwritten digit strings, each written by one person, with different writers in the training, validation and test sets; (2) construct an image-to-sequence model with a CNN encoder and an LSTM decoder with attention, as suggested by the assignment; (3) assess it in terms of sequence accuracy and character error rate, and also calculate \Rsq, NSE, MAE and RMSE; (4) remove elements of the architecture one at a time to establish their usefulness (E6) and compare methods of searching for the best sequence (E7); (5) estimate variability with the bootstrap, investigate other ways of improving performance, and examine attention weights and errors.
+\textbf{Research objectives:} (1) generate a suitable data set of handwritten digit strings, each written by one person, with different writers in the training, validation and test sets; (2) construct an image-to-sequence model with a CNN encoder and an LSTM decoder with attention, as suggested by the assignment; (3) assess it in terms of sequence accuracy and character error rate, and also calculate \Rsq, NSE, MAE and RMSE; (4) remove elements of the architecture one at a time to establish their usefulness and compare methods of searching for the best sequence; (5) estimate variability with the bootstrap, try other improvements, and examine attention weights and errors.
 
 \textbf{Input of the problem:} a greyscale image of $32 \times 256$ pixels containing 3 to 8 handwritten digits, with values rescaled to $[0, 1]$.
 
-\textbf{Output of the problem:} the string of corresponding digits, for example ``20369'', with initial zeros kept. The model outputs one token at a time and terminates with \tok{eos}.
+\textbf{Output of the problem:} the digit string, for example ``20369'', with initial zeros kept. The model outputs one token at a time and terminates with \tok{eos}.
 
 \textbf{Main steps:} shown schematically in Figure~\ref{fig:t3-flow}.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.74\linewidth]{workflow_t3.pdf}
-\caption{Workflow of Task~3.}
+\caption{Workflow for reading digit strings.}
 \label{fig:t3-flow}
 \end{figure}
 
-The upper row shows the construction of the model: the strings of digits are generated and checked, the images prepared, and the model trained with teacher forcing and early stopping on the validation set. The lower row, read from right to left, shows the evaluation: the test images are decoded with greedy search, the statistics are calculated with confidence intervals, and the experiments (E6, E7, seeds, data size and augmentation) and analyses (attention, errors, confidence) follow. The test set is used only for these final statistics.
+The upper row shows the construction of the model: the strings of digits are generated and checked, the images prepared, and the model trained with teacher forcing and early stopping on the validation set. The lower row, read from right to left, shows the evaluation: the test images are decoded with greedy search, the statistics are calculated with confidence intervals, and the experiments (architectures, decoding, seeds, data size and augmentation) and analyses (attention, errors, confidence) follow. The test set is never used to choose models or settings.
 
 % ---------------------------------------------------------------------
 \subsection{Model Architecture and Design}\label{sec:t3-model}
 
-Images narrower than 256 pixels are extended to $32 \times 256$ by adding black on the right-hand side, and divided by 255; we did not stretch them to a common width, as this would give very wide digits in short strings and very narrow ones in long strings. The vocabulary has 13 symbols: the digits 0--9 plus \tok{pad}, \tok{bos} and \tok{eos}. Each string of up to 8 digits gives a decoder input and a target sequence of 9 symbols; for ``20369'', the input is \tok{bos}~2~0~3~6~9~\tok{pad}~\tok{pad}~\tok{pad} and the target 2~0~3~6~9~\tok{eos}~\tok{pad}~\tok{pad}~\tok{pad}. As a mild data augmentation (Chapter~5.3), all pixel values of each training image are multiplied by a random factor from 0.8 to 1.1, and Gaussian noise with a randomly chosen variance is added, so that no two training images are identical but all digits remain clearly legible. A stronger augmentation is tested in Section~\ref{sec:t3-results}.
+Images narrower than 256 pixels are extended to $32 \times 256$ by adding black on the right-hand side, and divided by 255; we did not stretch them to a common width, as this would give very wide digits in short strings and very narrow ones in long strings. The vocabulary has 13 symbols: the digits 0--9 plus \tok{pad}, \tok{bos} and \tok{eos}. Each string of up to 8 digits gives a decoder input and a target sequence of 9 symbols; for ``20369'', the input is \tok{bos}~2~0~3~6~9~\tok{pad}~\tok{pad}~\tok{pad} and the target 2~0~3~6~9~\tok{eos}~\tok{pad}~\tok{pad}~\tok{pad}. As a mild data augmentation, all pixel values of each training image are multiplied by a random factor from 0.8 to 1.1, and Gaussian noise with a randomly chosen variance is added, so that no two training images are identical but all digits remain clearly legible. A stronger augmentation is tested in Section~\ref{sec:t3-results}.
 
-We regard the problem as analogous to translating a ``sentence'', the image, into a sequence of symbols. As in Part~1, Section~V, a series of convolutional layers reduces the image to 64 columns, which are fed from left to right into a BiLSTM, and the resulting sequence is decoded by an LSTM with Bahdanau attention, as in the translation model of Chapter~8. At each step $t'$, all 64 encoder states $\mathbf{h}_i$ are weighted according to their ``similarity'' to the decoder state at the previous step, giving $\mathbf{c}_{t'}$. The decoder receives the embedding of the previous token together with $\mathbf{c}_{t'}$, giving the state $\mathbf{s}_{t'}$, from which, with $\mathbf{c}_{t'}$, the next symbol is predicted. The initial state of the decoder is the concatenation of the final states of the forward and backward LSTMs. Figure~\ref{fig:t3-arch} shows the model with its attention weights and intermediate values for one test image.
+We regard the problem as analogous to translating a ``sentence'', the image, into a sequence of symbols. As in Part~1, Section~V, a series of convolutional layers reduces the image to 64 columns, which are fed from left to right into a BiLSTM, and the resulting sequence is decoded by an LSTM with Bahdanau attention, as in the machine-translation example of Part~1, Section~III. At each step $t'$, the decoder receives the embedding of the previous token together with the attention context $\mathbf{c}_{t'}$ over the 64 encoder states, and predicts the next symbol from its new state $\mathbf{s}_{t'}$ and $\mathbf{c}_{t'}$. The initial state of the decoder is the concatenation of the final states of the forward and backward LSTMs. Figure~\ref{fig:t3-arch} shows the complete model reading the test image ``20369''.
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.56\linewidth]{model_architecture.png}
-\caption{Main model of Task~3, drawn from its activations on the test string ``20369''.}
+\includegraphics[width=0.74\linewidth]{task3_model_en.pdf}
+\caption{Main model for digit strings: CNN--BiLSTM encoder and attention decoder.}
 \label{fig:t3-arch}
 \end{figure}
 
-From top to bottom, the CNN reduces the 32 rows of the image to 2 and its 256 columns to 64, each describing a narrow vertical slice of the image, and the BiLSTM turns these columns into 64 encoder states. The blue lines show the attention weights of the decoder at each step, which focus on the part of the image containing the digit being predicted, and the last row gives the predicted sequence, 2, 0, 3, 6, 9 and \tok{eos}.
+The CNN reduces the 32 rows of the image to 2 and its 256 columns to 64, each describing a narrow vertical slice of the image, and the BiLSTM turns these columns into the encoder states $\mathbf{h}_1, \dots, \mathbf{h}_{64}$. The decoder then reads one symbol per step, here 2, 0, 3, 6, 9 and finally \tok{eos}, and the symbol just read is passed on to the next step (dashed arrows); the attention weights of three test images are shown in Figure~\ref{fig:t3-att}.
 
-Table~\ref{tab:t3-arch} lists the parts of the network and their sizes: the CNN accounts for just under half of the 2.32 million parameters and the decoder for a little over a quarter, while attention requires only 65,792. All parts are taken from the course, and each has an intuitive role: the VGG blocks (Chapter~5.2) break the image down into vertical slices, the BiLSTM (Chapter~7) gives each slice its position relative to the others, and the attention mechanism (Chapter~8) focuses on the slices needed to predict the next digit. Experiment E6 tests this by omitting each part in turn.
+Table~\ref{tab:t3-arch} lists the parts of the network and their sizes: the CNN accounts for just under half of the 2.32 million parameters and the decoder for a little over a quarter, while attention requires only 65,792. Each part has an intuitive role: the VGG blocks break the image down into vertical slices, the BiLSTM gives each slice its position relative to the others, and the attention mechanism focuses on the slices needed to predict the next digit; the architecture comparison in Section~\ref{sec:t3-results} tests this by omitting each part.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -85,22 +85,22 @@ Table~\ref{tab:t3-arch} lists the parts of the network and their sizes: the CNN 
 \toprule
 Part & What it does & Parameters \\
 \midrule
-CNN, 4 VGG-style blocks (Chapter 5.2) & $3 \times 3$ convolutions with BatchNorm and ReLU: 1, 1, 2 and 2 layers with 32, 64, 128 and 256 channels; max pooling $2 \times 2$, $2 \times 2$, $2 \times 1$, $2 \times 1$; output $2 \times 64 \times 256$ & 1,128,960 \\
+CNN, 4 VGG-style blocks & $3 \times 3$ convolutions with BatchNorm and ReLU: 1, 1, 2 and 2 layers with 32, 64, 128 and 256 channels; max pooling $2 \times 2$, $2 \times 2$, $2 \times 1$, $2 \times 1$; output $2 \times 64 \times 256$ & 1,128,960 \\
 Columns to sequence & 64 columns of 512 values $\to$ Dense(256) with ReLU, Dropout 0.2 & 131,328 \\
-BiLSTM encoder (Chapter 7) & 128 units in each direction; outputs $\mathbf{h}_1, \dots, \mathbf{h}_{64}$ of size 256 & 394,240 \\
+BiLSTM encoder & 128 units in each direction; outputs $\mathbf{h}_1, \dots, \mathbf{h}_{64}$ of size 256 & 394,240 \\
 Bahdanau attention & 128 units; scores the 64 columns at each decoder step & 65,792 \\
-LSTM decoder (Chapter 8) & embedding $13 \to 64$; LSTM cell with 256 units; Dropout 0.3; Dense(13) with softmax; at most 9 steps & 598,349 \\
+LSTM decoder & embedding $13 \to 64$; LSTM cell with 256 units; Dropout 0.3; Dense(13) with softmax; at most 9 steps & 598,349 \\
 \midrule
 Total & of which 1,728 are BatchNorm running statistics & 2,318,669 \\
 \bottomrule
 \end{tabularx}
-\caption{Parts of the main model of Task~3.}
+\caption{Parts of the main recognition model.}
 \label{tab:t3-arch}
 \end{table}
 
-The model is trained with the settings of Table~\ref{tab:t3-hparams}. The total cross-entropy over all symbols is divided by the number of non-\tok{pad} symbols, so that all digits are weighted equally regardless of the length of their string; otherwise short strings, with many \tok{pad} symbols that are almost always ``predicted'' correctly, would give deceptively low losses. Training stops when the proportion of completely correct sequences on the validation set ceases to improve. When reading test images, we use greedy search, reading up to 9 symbols or stopping at \tok{eos}, and compare it in E7 with beam sizes of 3 and 5 and length normalisation ($\alpha = 0.75$). We define the \emph{confidence} of a reading as the minimum probability of the chosen symbols, which identifies images likely to require manual checking.
+The model is trained with the settings of Table~\ref{tab:t3-hparams}. The total cross-entropy over all symbols is divided by the number of non-\tok{pad} symbols, so that all digits are weighted equally regardless of the length of their string; otherwise short strings, with many \tok{pad} symbols that are almost always ``predicted'' correctly, would give deceptively low losses. Training stops when the proportion of completely correct sequences on the validation set ceases to improve. When reading test images, we use greedy search, reading up to 9 symbols or stopping at \tok{eos}, and compare it with beam search of sizes 3 and 5 and length normalisation ($\alpha = 0.75$). We define the confidence of a reading as the minimum probability of the chosen symbols, which flags doubtful readings.
 
-\begin{table}[!htb]
+\begin{table}[!b]
 \centering\footnotesize
 \begin{tabularx}{\linewidth}{@{}P{3.4cm}L@{}}
 \toprule
@@ -113,14 +113,16 @@ Regularisation & Dropout 0.2 and 0.3; augmentation of every training image; earl
 Seeds & 42 for the main model; 43 and 44 to measure stability \\
 \bottomrule
 \end{tabularx}
-\caption{Training configuration of Task~3.}
+\caption{Training configuration of the recognition model.}
 \label{tab:t3-hparams}
 \end{table}
+
+Finally, we chose VGG-style blocks over other common CNNs for design reasons, not from experiments. In our images each digit is about 20 pixels wide on average, so it spans about five of the 64 columns, and each column sees a strip about 42 pixels wide, a whole digit and parts of its neighbours; six $3 \times 3$ convolutions are thus enough for such simple strokes. A LeNet-style CNN \cite{lecun1998} with two $5 \times 5$ convolutional layers would see strips only about 16 pixels wide, less than one digit. The residual connections of a ResNet \cite{he2016} mainly make much deeper networks trainable, and even the small ResNet-18 has more than 11 million parameters, about ten times as many as our CNN, for only 20,000 training images. Networks pretrained on photographs reduce the width 32-fold, so an eight-digit string, about 160 pixels wide, would fall on only five columns, fewer than its digits. VGG-style encoders are also a common choice for reading lines of text \cite{shi2017}.
 
 % ---------------------------------------------------------------------
 \subsection{Experimental Results}\label{sec:t3-results}
 
-We first describe the main model, then examine its design (E6, E7), other possible improvements and the reliability of the differences, and finally its errors. All statistics are calculated over the 2,000 test images, written by people not represented in the training set, unless stated otherwise. Besides the sequence accuracy and the character error rate (CER), we calculate the length accuracy, and the four required statistics are computed with approaches~A and~B (Part~1, Section~VI): approach~A compares whole numbers and approach~B each digit separately. Differences between models are assessed with the paired bootstrap.
+We first describe the main model, then examine its architecture and decoding, other possible improvements and the reliability of the differences, and finally its errors. All statistics are calculated over the 2,000 test images unless stated otherwise. Besides the sequence accuracy and the character error rate (CER), we calculate the length accuracy, and the four required statistics are computed with approaches~A and~B (Part~1, Section~VI): approach~A compares whole numbers and approach~B each digit separately. Differences between models are assessed with the paired bootstrap.
 
 \subsubsection{Main Model}
 
@@ -139,7 +141,7 @@ Length accuracy\up & 99.60\% & only 8 images read with a wrong number of digits 
 MAE\down\ / RMSE\down\ (approach B) & 0.053 / 0.504 & errors are rare, but each error is a whole digit \\
 \bottomrule
 \end{tabular}
-\caption{Main model of Task~3 on the test set.}
+\caption{Main recognition model on the test set.}
 \label{tab:t3-main}
 \end{table}
 
@@ -168,9 +170,9 @@ Length & Images & Seq. acc.\up & \Rsq\up & NSE\up & MAE\down & RMSE\down & \hd{N
 
 As expected, the proportion read completely correctly generally decreases with length, from 98.70\% for 3 digits to 91.60\% for 8 digits, and the NSE remains above 0.91 for all lengths up to 7. However, three 8-digit images are read with an incorrect number of digits, one of them, ``61170850'' read as ``611708513'', differing by about 550 million, so the NSE for 8 digits is close to zero. Excluding images of incorrect length, the NSE exceeds 0.97 for all lengths. Approach~A thus gives an idea of the possible magnitude of an error, while approach~B appears more robust for comparing models.
 
-\subsubsection{Architecture and Decoding (E6, E7)}
+\subsubsection{Architecture and Decoding}
 
-To see the effect of each element of the model (E6), we trained three further models, each omitting one element, with otherwise identical data, hyperparameters and seed (Table~\ref{tab:t3-e6}).
+To test each element of the model, we trained three further models with otherwise identical data, hyperparameters and seed: one without the recurrent part, which has nine softmax layers instead, one without the BiLSTM and one without attention (Table~\ref{tab:t3-e6}).
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -185,26 +187,26 @@ CNN + decoder + attention (no BiLSTM) & 2,056,013 & 30 (26) & 79.50\% & 8.03\% &
 Main model & 2,318,669 & 22 (17) & \textbf{94.10\%} & \textbf{1.18\%} & \textbf{91.6\%} \\
 \bottomrule
 \end{tabular}
-\caption{Comparison of architectures in Task~3 (E6).}
+\caption{Comparison of architectures for reading digit strings.}
 \label{tab:t3-e6}
 \end{table}
 
-By far the most important element is the recurrent part. Replacing it with nine separate softmax layers, one for each possible position, gives 76.75\%, 17.35 points less than the main model, despite four times as many parameters: these layers cannot tell where in the string the $k$-th digit lies. The BiLSTM is also very useful: leaving it out gives 79.50\%, since each CNN column has no idea which position of the string it belongs to, and attention is not always able to find the next digit. As expected, both of these models degrade very substantially with increasing length, to 39.5\% and 46.8\% for 8 digits, and the main model converges in fewer epochs than any variant. Omitting attention has little effect on short strings, but for 8 digits the accuracy is 86.8\% compared with 91.6\%: over all lengths attention improves accuracy by only 0.80 points, which is not significant, but for 8 digits by 4.8 points, which is. One vector seems to represent a string of a few digits adequately, but not a longer one, as expected from Part~1, Section~IV. Figure~\ref{fig:t3-att} shows the attention weights for three test strings of 3, 5 and 8 digits.
+By far the most important element is the recurrent part. Replacing it with nine separate softmax layers, one for each possible position, gives 76.75\%, 17.35 points less than the main model, despite four times as many parameters: these layers cannot tell where in the string the $k$-th digit lies. The BiLSTM is also very useful: leaving it out gives 79.50\%, since each CNN column has no idea which position of the string it belongs to, and attention is not always able to find the next digit. As expected, both of these models degrade very substantially with increasing length, to 39.5\% and 46.8\% for 8 digits, and the main model converges in fewer epochs than any variant. Omitting attention has little effect on short strings, but for 8 digits the accuracy is 86.8\% compared with 91.6\%: over all lengths attention improves accuracy by only 0.80 points, which is not significant, but for 8 digits by 4.8 points, which is. One vector seems to represent a string of a few digits adequately, but not a longer one, as expected from Part~1, Section~IV. All three variants reached the limit of 30 epochs without early stopping (best epochs 26--29), so they may be slightly under-trained; this could explain part of the small gap of the model without attention, but hardly the gaps of 14.6 and 17.35 points. Figure~\ref{fig:t3-att} shows the attention weights for three test strings of 3, 5 and 8 digits.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.4\linewidth]{attention_examples.png}
-\caption{Attention weights of three test images in Task~3.}
+\caption{Attention weights for three test images.}
 \label{fig:t3-att}
 \end{figure}
 
-At each step that outputs a digit, 2 to 4 adjacent columns (8 to 16 pixels) over that digit receive most of the weight; these progress from left to right across the image, and at the \tok{eos} step the weight falls towards the right-hand end of the written digits. In all 1,882 correctly read test images, the centre of attention moves steadily from left to right. The network has thus discovered the positions of the digits, although they were never supplied explicitly.
+At each step that outputs a digit, 2 to 4 adjacent columns (8 to 16 pixels) over that digit receive most of the weight; these progress from left to right across the image, and at the \tok{eos} step the weight falls towards the right-hand end of the written digits. In all 1,882 correctly read test images, the centre of attention moves steadily from left to right. The network has thus found the positions of the digits by itself.
 
-The second question concerns the decoding procedure (E7). Beam search with a beam of size 3 changes the output for only 4 of the 2,000 test images compared with greedy search; all 4 were wrong with greedy search, and 3 become correct, including ``61170850'', which greedy search read with one extra digit. Sequence accuracy therefore improves slightly, to 94.25\%, and the CER decreases to 1.14\%, a gain that is not significant; a beam of size 5 gives no further improvement, and the time to read the 2,000 images increases from 1.9~s to 2.3--2.4~s. Beam search helps little here because the network is very confident (in 80\% of the test images every chosen token has a probability above 0.999) and because successive digits of a number are almost independent, so an initially poor choice is unlikely to be ``corrected'' by later steps; greedy search is therefore sufficient.
+The second question concerns the decoding procedure. Beam search with a beam of size 3 changes the output for only 4 of the 2,000 test images compared with greedy search; all 4 were wrong with greedy search, and 3 become correct, including ``61170850'', which greedy search read with one extra digit. Sequence accuracy therefore improves slightly, to 94.25\%, and the CER decreases to 1.14\%, a gain that is not significant; a beam of size 5 gives no further improvement, and the time to read the 2,000 images increases from 1.9~s to 2.3--2.4~s. Beam search helps little here because the network is very confident (in 80\% of the test images every chosen token has a probability above 0.999) and because successive digits of a number are almost independent, so an initially poor choice is unlikely to be ``corrected'' by later steps; greedy search is therefore sufficient.
 
 \subsubsection{Improvements and Reliability}
 
-Training the main model took 23.4 minutes for 22 epochs; the best validation sequence accuracy, 93.00\% at epoch 17, equals the accuracy of reading the validation set with greedy search, as expected. The training accuracy is close to 100\%, about seven points higher, so there are signs of overfitting with 20,000 images, and a single run also depends on its random seed. Table~\ref{tab:t3-variants} therefore shows the effect of two other seeds and of their ensemble, and of the two methods against overfitting of Chapter~5.3: more data and stronger augmentation.
+Training the main model took 23.4 minutes for 22 epochs; the best validation sequence accuracy, 93.00\% at epoch 17, equals the accuracy of reading the validation set with greedy search, as expected. The training accuracy is close to 100\%, about seven points higher, so there are signs of overfitting with 20,000 images, and a single run also depends on its random seed. Table~\ref{tab:t3-variants} therefore shows two other seeds, their ensemble, and two common remedies for overfitting: more data and stronger augmentation.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -220,17 +222,15 @@ Ensemble of the three seeds & 95.35\% & 0.89\% & 99.60\% \\
 Stronger augmentation & 95.05\% & 0.94\% & 99.30\% \\
 \bottomrule
 \end{tabular}
-\caption{Seeds, ensemble, more data and stronger augmentation in Task~3.}
+\caption{Seeds, ensemble, more data and stronger augmentation.}
 \label{tab:t3-variants}
 \end{table}
 
-The variation due to the seed is small, an SD of 0.22 points between the three runs, compared with the effects measured in E6, so those results should not be affected. Averaging the probabilities output at each step by the three models (an ensemble) improves accuracy by 1.25 points over seed 42, but takes three times as long to read. More data is most beneficial: 60,000 training images give 96.65\% (+2.55 points), reducing the misread images from 118 to 67, raising the accuracy on 8-digit strings from 91.6\% to 95.0\%, and giving \Rsq\ = NSE = 0.984 in approach~B. Stronger augmentation, which also scales, slants and shifts the whole number and thickens the strokes, reduces overfitting (a gap of 1.4 instead of 6.75 points between the best training and validation accuracies) and improves the test accuracy by 0.95 points, which is not significant, but gives more length errors (14 instead of 8). Training on one-writer strings also seems beneficial: a model trained on the earlier mixed-writer data reads 93.70\% of our test images correctly, comparable to the main model, but gives the wrong length for 25 of them, compared with 8, so training on one-writer strings helps to read numbers written by individuals.
+The variation due to the seed is small, an SD of 0.22 points between the three runs, compared with the differences between architectures, so the architecture comparison should not be affected. Averaging the probabilities output at each step by the three models (an ensemble) improves accuracy by 1.25 points over seed 42, but takes three times as long to read. More data is most beneficial: 60,000 training images give 96.65\% (+2.55 points), reducing the misread images from 118 to 67, raising the accuracy on 8-digit strings from 91.6\% to 95.0\%, and giving \Rsq\ = NSE = 0.984 in approach~B. Stronger augmentation, which also scales, slants and shifts the whole number and thickens the strokes, reduces overfitting (a gap of 1.4 instead of 6.75 points between the best training and validation accuracies) and improves the test accuracy by 0.95 points, which is not significant, but gives more length errors (14 instead of 8). Training on one-writer strings also seems beneficial: a model trained on the earlier mixed-writer data reads 93.70\% of our test images correctly, comparable to the main model, but gives the wrong length for 25 of them, compared with 8, so training on one-writer strings helps to read numbers written by individuals.
 
-As more data helped most, we also trained the same model on the first 10,000, 20,000, 40,000 and 60,000 images of the larger data set, each time with 10,000 validation and 10,000 test images. The test accuracy is 93.16\%, 94.42\%, 95.50\% and 95.25\% (validation 91.76\%, 93.08\%, 94.43\% and 94.72\%), so there is a definite improvement up to 40,000 images and little change beyond, allowing for the variation between runs. The 60,000-image model of Table~\ref{tab:t3-variants} is an earlier run, early-stopped (best epoch 14 of 19) on the original 2,000-image validation set; it reads 96.65\% of the 2,000 and 96.14\% of the 10,000 test images. Validation therefore favours 60,000 images, and we fixed the larger data set at this point. With 10,000 test images, the 95\% intervals over images are about $\pm 0.4$ points, whereas resampling writers gives wider intervals ($\pm 0.8$ to $\pm 1.0$ points), as there are only 297 writers.
+With only 2,000 test images, some improvements may be fortuitous; Table~\ref{tab:t3-boot} gives paired bootstrap 95\% intervals, which use the same resampled images for both models.
 
-With only 2,000 test images, some of these improvements may be fortuitous; Table~\ref{tab:t3-boot} gives paired bootstrap 95\% intervals, which use the same resampled images for both models compared.
-
-\begin{table}[!htb]
+\begin{table}[!b]
 \centering\footnotesize
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -248,14 +248,16 @@ One-writer vs.\ mixed-writer training & +0.40 & [$-$0.70, +1.45] & no \\
 Beam search ($k = 3$) vs.\ greedy & +0.15 & [0.00, +0.35] & no \\
 \bottomrule
 \end{tabular}
-\caption{Paired bootstrap differences on the test set of Task~3.}
+\caption{Paired bootstrap differences in sequence accuracy.}
 \label{tab:t3-boot}
 \end{table}
 
-All the larger improvements are significant: the recurrent part, the BiLSTM, attention for long strings, more data, the ensemble, and the one-writer strings for the number of digits. Smaller differences, below one point, may well be genuine but cannot be confirmed with 2,000 test images, so we report them only as tendencies.
+As more data helped most, we also trained the same model on the first 10,000, 20,000, 40,000 and 60,000 images of the larger data set, each time with 10,000 validation and 10,000 test images. The test accuracy is 93.16\%, 94.42\%, 95.50\% and 95.25\% (validation 91.76\%, 93.08\%, 94.43\% and 94.72\%), so there is a definite improvement up to 40,000 images and little change beyond, allowing for the variation between runs; as validation favours 60,000 images, we kept this larger data set fixed from then on. With these 10,000-image sets, 60,000 images gain 0.8 points over 20,000, whereas in Table~\ref{tab:t3-variants}, where both runs use the 2,000-image validation and test sets of the main model, the gain is 2.55 points. The 60,000-image run of that table (best epoch 14 of 19) also reads 96.14\% of the 10,000 test images, 0.9 points more than the run above and four times the SD between seeds, so single runs depend noticeably on the validation set and stopping point, and the gain from tripling the data lies between about 0.8 and 2.6 points. With 10,000 test images, the 95\% intervals over images are about $\pm 0.4$ points, whereas resampling writers gives wider intervals ($\pm 0.8$ to $\pm 1.0$ points), as there are only 297 writers.
+
+All the larger improvements are significant: the recurrent part, the BiLSTM, attention for long strings, more data, the ensemble, and the one-writer strings for the number of digits. Smaller differences, below one point, may well be genuine but cannot be confirmed with 2,000 test images, so we report them only as tendencies. As these intervals resample images, not writers, they are somewhat too narrow, and the gains whose lower bounds lie near zero (attention for 8 digits, the ensemble and the one-writer length accuracy) are less certain.
 
 \subsubsection{Error Analysis and Confidence}
 
-Of the 118 errors on the test set, 110 have the correct number of digits (103 with only one digit wrong), 6 are one digit short and 2 one digit long. The former usually arise where two digits touch, often a ``1'', and are read as one; the latter come from an extraneous stroke or a digit that is not fully closed. The most common substitutions are 8 read as 9 (10 times), 4 read as 9 (9 times) and 8 read as 2 (8 times), all between digits of fairly similar appearance. The digit 8 is the most frequently misread (97.4\% correct), and 0 and 3 the least (99.6\% and 99.5\%). The employees' handwriting is read somewhat better than that of the students: 95.60\% overall and 94.6\% for 8 digits, compared with 93.28\% and 88.9\%.
+Of the 118 errors on the test set, 110 have the correct number of digits (103 with only one digit wrong), 6 are one digit short and 2 one digit long. The former usually arise where two digits touch, often a ``1'', and are read as one; the latter come from an extraneous stroke or a digit that is not fully closed. The most common substitutions are 8 read as 9 (10 times), 4 read as 9 (9 times) and 8 read as 2 (8 times), all between similar-looking digits. The digit 8 is the most frequently misread (97.4\% correct), and 0 and 3 the least (99.6\% and 99.5\%). The employees' handwriting is read somewhat better than the students': 95.60\% overall and 94.6\% for 8 digits, against 93.28\% and 88.9\%.
 
-As most errors are single wrong digits, it is useful to know whether the model signals its uncertainty, so that, when reading amounts or meters, a person can check the least confident readings. Referring the 100 images (5\%) with the lowest confidence to a person reduces the errors to 60 and increases the accuracy of the remaining readings to 96.84\%; referring 10\% (200 images) gives 98.06\% (35 errors left), and 20\% gives 99.25\% (12 errors left). The level of confidence thus contains useful information, but 65 of the 118 wrong readings (55\%) have a confidence above 0.9 at all steps.
+As most errors are single wrong digits, it is useful to know whether the model signals its uncertainty, so that, when reading amounts or meters, a person can check the least confident readings. Referring the 100 least confident images (5\%) to a person reduces the errors to 60 and raises the accuracy of the rest to 96.84\%; 10\% (200 images) gives 98.06\% (35 errors left) and 20\% gives 99.25\% (12 left). Confidence is thus informative, but 65 of the 118 wrong readings (55\%) have a confidence above 0.9 at all steps.

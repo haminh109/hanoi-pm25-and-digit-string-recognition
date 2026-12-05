@@ -15,7 +15,7 @@ Air quality (CAMS) & 12 & PM2.5, PM10, carbon monoxide, nitrogen dioxide, sulphu
 Weather (ERA5) & 38 & temperature, dew point, humidity, apparent and wet-bulb temperature; precipitation, rain, snowfall, weather code; surface and sea-level pressure; four cloud covers; wind speed and direction at 10~m and 100~m, gusts; four radiation variables, sunshine; evapotranspiration, vapour pressure deficit, boundary-layer height, water vapour; soil temperature and moisture at four depths; day/night flag \\
 \bottomrule
 \end{tabularx}
-\caption{The 50 attributes of the hourly data set.}
+\caption{The 50 hourly air-quality and weather variables, grouped by source.}
 \label{tab:t1-attrs}
 \end{table}
 
@@ -34,7 +34,7 @@ Inspection of the time series revealed three anomalies. Between 2022-12-13 19:00
 
 There is a marked daily cycle: values are generally lowest between about 10:00 and 16:00, increase rapidly from around 17:00 and reach a maximum between 20:00 and 22:00, presumably because of a shallower mixing layer and more traffic in the evening. Levels are generally highest in winter. The sharp evening increase is likely to be difficult to predict, and the archive switches from one CAMS forecast run to the next at 07:00 and 19:00, so values may jump at these times. PM2.5 is strongly autocorrelated, with coefficients of 0.97 and 0.90 at lags of one and two hours; the coefficient drops to 0.30 at 12 hours and is 0.56 at 24 hours, so a window of 24 hours includes both the recent values and a complete daily cycle. Most values lie between 15 and 60~\pmu, with a long upper tail; taking $\log(1 + x)$ makes the distribution fairly symmetrical, so a few very high values do not unduly influence a squared-error loss.
 
-The data must be divided into periods rather than by assigning individual observations randomly to the sets, since neighbouring hours are almost identical and a random split would give over-optimistic scores. We assign each 24-hour window of inputs, together with the values to be predicted, to the set containing its ``current'' time $t$ (the forecast origin), and the hours to be predicted must lie in the same period. In addition to the required training, validation and test sets, we keep all of January to October 2026 as a further \emph{extra test} set. The sets are shown in Table~\ref{tab:t1-split}.
+The data must be divided into periods rather than by assigning individual observations randomly to the sets, since neighbouring hours are almost identical and a random split would give over-optimistic scores. We assign each 24-hour window of inputs, together with the values to be predicted, to the set containing its ``current'' time $t$ (the forecast origin), and the hours to be predicted must lie in the same period. In addition to the required training, validation and test sets, we keep all of January to October 2026 as a further extra test set. The sets are shown in Table~\ref{tab:t1-split}.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -48,7 +48,7 @@ Test & Jul -- Dec 2025 & 4,414 & 4,411 & 50.2 & 19.2\% \\
 Extra test & Jan -- Oct 2026 & 7,294 & 7,291 & 48.6 & 15.8\% \\
 \bottomrule
 \end{tabular}
-\caption{Chronological split of Tasks~1 and~2.}
+\caption{Chronological split into training, validation, test and extra-test periods.}
 \label{tab:t1-split}
 \end{table}
 
@@ -59,9 +59,9 @@ Training therefore covers just under two and a half years (21,027 samples for Ta
 
 \textbf{Title:} \emph{Forecasting hourly PM2.5 in Hanoi two hours ahead with recurrent neural networks, with and without attention.}
 
-\textbf{Research objectives:} (1) fit simple RNN, LSTM and GRU models that forecast PM2.5 two hours ahead; (2) add attention to the best of them and modify the model to predict the change in PM2.5, which is then added to the current value; (3) compare these models with simple baselines, with confidence intervals; (4) vary the length of the input sequence (E2) and the set of input variables (E3); (5) evaluate the final model with \Rsq, NSE, MAE and RMSE, and inspect its attention weights and errors.
+\textbf{Research objectives:} (1) fit simple RNN, LSTM and GRU models that forecast PM2.5 two hours ahead; (2) add attention to the best of them and modify the model to predict the change in PM2.5, which is then added to the current value; (3) compare these models with simple baselines, with confidence intervals; (4) vary the length of the input sequence and the set of input variables; (5) evaluate the final model with \Rsq, NSE, MAE and RMSE, and inspect its attention weights and errors.
 
-\textbf{Input of the problem:} for each current time $t$, the values of 14 variables at the 23 previous hours and at $t$, a $24 \times 14$ matrix. The variables are PM2.5, transformed to $\log(1 + x)$, and PM10; six meteorological variables likely to affect the build-up, removal or dilution of pollutants (temperature, relative humidity, surface pressure, wind speed at 10~m and 100~m, and precipitation); and the sine and cosine of the time of day, the day of the week and the day of the year.
+\textbf{Input of the problem:} for each current time $t$, the 14 variables at hours $t-23$ to $t$, a $24 \times 14$ matrix. The variables are PM2.5, as $\log(1 + x)$, and PM10; six meteorological variables that affect the build-up, removal or dilution of pollutants (temperature, relative humidity, surface pressure, wind speed at 10~m and 100~m, and precipitation); and the sine and cosine of the time of day, the day of the week and the day of the year.
 
 \textbf{Output of the problem:} the value of PM2.5 (\pmu) two hours after $t$. So if the ``current'' time is 10:00, the model predicts the value at 12:00.
 
@@ -70,11 +70,11 @@ Training therefore covers just under two and a half years (21,027 samples for Ta
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.74\linewidth]{workflow_t12.pdf}
-\caption{Workflow of Tasks~1 and~2.}
+\caption{Workflow for forecasting PM2.5.}
 \label{fig:t12-flow}
 \end{figure}
 
-After the data are downloaded and the anomalies dealt with (steps 1--2), the 14 input variables are calculated and standardised (step 3), and 24-hour sequences are formed and allocated to periods (step 4). The baselines are then calculated (step 5), and each RNN model is fitted five times, varying only the random seed (step 6). Decisions on the model and other settings are made on the validation set (step 7), and the mean prediction over the five fits of the selected model is used for the final evaluation on the test and 2026 data (step 8). Test results for the other models are shown for information only and played no part in model selection. Only step 6 differs between Tasks~1 and~2, so their results are directly comparable.
+After the data are downloaded and the anomalies dealt with (steps 1--2), the 14 input variables are calculated and standardised (step 3), and 24-hour sequences are formed and allocated to periods (step 4). The baselines are then calculated (step 5), and each RNN model is fitted five times, varying only the random seed (step 6). All decisions are made on the validation set (step 7), and the mean prediction over the five fits of the selected model is used for the final evaluation on the test and 2026 data (step 8). Test results for the other models are shown for information only and played no part in model selection. Only step 6 differs between Tasks~1 and~2, so their results are comparable.
 
 % ---------------------------------------------------------------------
 \subsection{Model Architecture and Design}\label{sec:t1-model}
@@ -84,7 +84,7 @@ For all models, PM2.5 was replaced by $z = \log(1 + \mathrm{PM2.5})$, both as an
 \widehat{\mathrm{PM}} = S \cdot e^{\hat z} - 1, \qquad S = \frac{1}{n_{\text{train}}} \sum_{\text{train}} e^{\,z - \hat z}.
 \]
 
-All models are compared with three simple methods (Part~1, Section~VI): the value at time $t$ (persistence); the value at $t-22$, that is, at the same hour as the target on the previous day; and linear regression on all $24 \times 14 = 336$ inputs. Given the strong persistence of PM2.5, linear regression already gives fairly good predictions two hours ahead and is a useful benchmark. The five models fitted in experiment E1 are given in Table~\ref{tab:t1-models}; all have a single recurrent layer with 64 units, followed by Dropout(0.2) and a dense layer with one unit.
+All models are compared with three simple methods (Part~1, Section~VI): the value at time $t$ (persistence); the value at $t-22$, that is, at the same hour as the target on the previous day; and linear regression on all $24 \times 14 = 336$ inputs. Given the strong persistence of PM2.5, linear regression already gives fairly good predictions two hours ahead and is a useful benchmark. The five recurrent models are given in Table~\ref{tab:t1-models}; all have a single recurrent layer with 64 units, followed by Dropout(0.2) and Dense(1).
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -97,22 +97,22 @@ GRU + attention & the GRU returns all 24 states; Bahdanau attention with the que
 GRU + attention, learning the change (main model) & as above, but the forecast is PM2.5 at $t$ plus the output of the network, which therefore learns only the change over two hours & 23,874 \\
 \bottomrule
 \end{tabularx}
-\caption{The five recurrent models of Task~1.}
+\caption{The five recurrent models.}
 \label{tab:t1-models}
 \end{table}
 
-Models 1--3 (simple RNN, LSTM and GRU) use the types of recurrent layer described in Chapter~7. Model~4 adds attention to the GRU as described in Part~1, Section~IV, which adds 8,449 parameters. Model~5, our main model, is the same, except that the dense layer predicts the change $\Delta$ in $z$ over two hours, to which the standardised current value of $z$ is added. Given the high correlation (0.90) between the current value and the value two hours ahead, most of the work of a network predicting the actual value would be to reproduce the current value, and any small systematic error would lead to bias. By adding the current value directly through a skip connection, as in the residual connections of ResNets (Chapter~5.2), we require the network only to predict whether PM2.5 will increase or decrease. Figure~\ref{fig:t1-model} shows Model~5 in detail.
+Models 1--3 (simple RNN, LSTM and GRU) use the recurrent layers described in Part~1, Sections~I--II. Model~4 adds attention to the GRU as described in Part~1, Section~IV, which adds 8,449 parameters. Model~5, our main model, is the same, except that the dense layer predicts the change $\Delta$ in $z$ over two hours, to which the standardised current value of $z$ is added. Given the high correlation (0.90) between the current value and the value two hours ahead, most of the work of a network predicting the actual value would be to reproduce the current value, and any small systematic error would lead to bias. By adding the current value directly through a skip connection, as in the residual connections of ResNets \cite{he2016}, we require the network only to predict whether PM2.5 will increase or decrease. Figure~\ref{fig:t1-model} shows Model~5 in detail.
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.64\linewidth]{task1_model_en.pdf}
-\caption{Main model of Task~1: GRU + attention, learning the change.}
+\caption{Main model for two hours ahead: GRU + attention, learning the change.}
 \label{fig:t1-model}
 \end{figure}
 
 The upper part of the figure shows the calculations for one forecast. The 24 inputs are read by the GRU layer, giving 24 hidden states, which are each compared with $\mathbf{h}_{24}$ to calculate the attention weights and combined into a context $\mathbf{c}$. The dense layer maps $[\mathbf{c}; \mathbf{h}_{24}]$ to the predicted change $\Delta$, and adding the standardised log PM2.5 of the current hour gives the prediction two hours ahead. The lower part shows that the predictions of the five fits are converted to \pmu\ and averaged.
 
-All models are fitted with the settings of Table~\ref{tab:t1-hparams}, those of the course examples apart from the experiments E2 and E3 below. Every configuration was fitted five times, both to measure the variation between runs and to guard against a lucky or unlucky single fit, and the final model averages the predictions of its five fits.
+All models are fitted with the settings of Table~\ref{tab:t1-hparams}, those of the course examples apart from the window lengths and input sets tested below. Every configuration was fitted five times, both to measure the variation between runs and to guard against a lucky or unlucky single fit, and the final model averages the predictions of its five fits.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -120,7 +120,7 @@ All models are fitted with the settings of Table~\ref{tab:t1-hparams}, those of 
 \toprule
 Item & Setting \\
 \midrule
-Input window & 24 hours $\times$ 14 variables (12 and 48 hours tested in E2; 7 and 45 variables in E3) \\
+Input window & 24 hours $\times$ 14 variables (12 and 48 hours and 7 and 45 variables also tested) \\
 Recurrent layer, attention & one layer of 64 units; additive attention with 64 units \\
 Regularisation & Dropout 0.2 before the output layer; early stopping with patience 10 on the validation loss, best weights restored \\
 Loss, optimiser & MSE on the standardised $\log(1 + \mathrm{PM2.5})$; Adam, learning rate 0.001; batch size 64; at most 100 epochs \\
@@ -128,18 +128,18 @@ Seeds, final model & 5 runs per configuration (seeds 0--4); the final model aver
 Selection rule & highest mean validation NSE; if two configurations differ by less than the SD across runs, keep the simpler one \\
 \bottomrule
 \end{tabularx}
-\caption{Training configuration of Tasks~1 and~2.}
+\caption{Training configuration of the forecasting models.}
 \label{tab:t1-hparams}
 \end{table}
 
 % ---------------------------------------------------------------------
 \subsection{Experimental Results}\label{sec:t1-results}
 
-We first choose the model and its inputs on the validation set (E1--E3) and then evaluate the final model on the test set; all statistics are computed on PM2.5 in \pmu.
+We first choose the model and its inputs on the validation set and then evaluate the final model on the test set; all statistics are computed on PM2.5 in \pmu.
 
-\subsubsection{Model Selection (E1--E3)}
+\subsubsection{Model Selection}
 
-Table~\ref{tab:t1-e1} gives the results of the three baselines and the five models; for the networks these are means over five fits, with the SD of the NSE, and the final row averages the five fits of Model~5.
+Table~\ref{tab:t1-e1} gives the three baselines and the recurrent models; network results are means over five fits, with the SD of the NSE, and the last row averages the fits of Model~5.
 
 \begin{table}[!htb]
 \centering\footnotesize
@@ -156,20 +156,21 @@ Simple RNN & 0.894 {\scriptsize$\pm$ 0.005} & 0.890 & 0.881 {\scriptsize$\pm$ 0.
 LSTM & 0.905 {\scriptsize$\pm$ 0.009} & 0.897 & 0.877 {\scriptsize$\pm$ 0.014} & 7.32 & 11.24 & 0.864 & 11.05 \\
 GRU & 0.917 {\scriptsize$\pm$ 0.002} & 0.901 & 0.890 {\scriptsize$\pm$ 0.007} & 6.94 & 10.64 & 0.883 & 10.25 \\
 GRU + attention & 0.914 {\scriptsize$\pm$ 0.006} & 0.902 & 0.883 {\scriptsize$\pm$ 0.009} & 7.10 & 10.98 & 0.874 & 10.65 \\
+GRU, learning the change & 0.920 {\scriptsize$\pm$ 0.002} & 0.897 & 0.894 {\scriptsize$\pm$ 0.002} & 6.87 & 10.46 & 0.884 & 10.24 \\
 GRU + att., learning the change & 0.921 {\scriptsize$\pm$ 0.002} & 0.900 & 0.897 {\scriptsize$\pm$ 0.004} & 6.76 & 10.31 & 0.884 & 10.23 \\
 \midrule
 Final model (5 runs averaged) & \textbf{0.926} & \textbf{0.905} & \textbf{0.902} & \textbf{6.57} & \textbf{10.05} & \textbf{0.889} & \textbf{9.99} \\
 \bottomrule
 \end{tabular}
-\caption{Baselines and recurrent models of Task~1 (E1).}
+\caption{Baselines and recurrent models, two hours ahead.}
 \label{tab:t1-e1}
 \end{table}
 
-As expected, persistence gives reasonably accurate predictions two hours ahead (test NSE 0.765), but the value from the previous day is very inaccurate (0.069), as general levels vary greatly from day to day. Linear regression gives quite accurate predictions (0.883), slightly better than the simple RNN (0.881). On the validation set both the LSTM and the GRU improve on it, but the LSTM varies strongly between runs (validation NSE $0.905 \pm 0.009$, test $0.877 \pm 0.014$), while the GRU gives higher and much less variable results ($0.917 \pm 0.002$ and $0.890 \pm 0.007$). This may be because the GRU has fewer parameters for the relatively small number of training windows (about 21,000), although we have not investigated this.
+As expected, persistence gives reasonably accurate predictions two hours ahead (test NSE 0.765), but the value from the previous day is very inaccurate (0.069), as general levels vary greatly from day to day. Linear regression gives quite accurate predictions (0.883), slightly better than the simple RNN (0.881). On the validation set both the LSTM and the GRU improve on it, but the LSTM varies strongly between runs (validation NSE $0.905 \pm 0.009$, test $0.877 \pm 0.014$), while the GRU gives higher and much less variable results ($0.917 \pm 0.002$ and $0.890 \pm 0.007$). This may be because the GRU has fewer parameters for the relatively small number of training windows (about 21,000).
 
-Just adding attention, however, is not beneficial: GRU + attention gives a slightly worse test NSE than the plain GRU (0.883 compared with 0.890), although its \Rsq\ (0.902) is the highest of the individual models. As explained in Part~1, Section~VI, a high \Rsq\ with a lower NSE indicates that the forecasts follow the observations but lie some distance above or below them. Learning only the change corrects this offset: the model then has the best validation NSE of all ($0.921 \pm 0.002$), varies least from run to run, and is therefore chosen as the main model. The mean of its five runs improves the test NSE from 0.897 to 0.902.
+Just adding attention, however, is not beneficial: GRU + attention gives a slightly worse test NSE than the plain GRU (0.883 compared with 0.890), although its \Rsq\ (0.902) is the highest of the individual models. As explained in Part~1, Section~VI, a high \Rsq\ with a lower NSE means that the forecasts follow the observations but are offset from them. Learning only the change corrects this offset: the model then has the best validation NSE of all ($0.921 \pm 0.002$), varies little from run to run, and is chosen as the main model. The mean of its five runs improves the test NSE from 0.897 to 0.902. Without attention, the GRU learning the change has a validation NSE of $0.920 \pm 0.002$, just below the main model, and a test NSE of 0.894 (Table~\ref{tab:t1-e1}); the five-run means of the two models differ by +0.003 on test (95\% interval [0.000, +0.006]) and +0.001 in 2026 ([$-$0.003, +0.004]), so both steps help, learning the change somewhat more than attention.
 
-We next tried other window lengths (E2) and input sets (E3). There is little difference between windows of 12, 24 and 48 hours: validation NSE $0.920 \pm 0.001$, $0.921 \pm 0.002$ and $0.921 \pm 0.003$ (test 0.895, 0.897 and 0.894). As the information relevant two hours ahead lies in the most recent hours, which all these windows contain, we keep 24 hours, one day, as in Task~2. The input set matters more: PM2.5 and the six calendar variables alone give a validation NSE of $0.913 \pm 0.002$; adding PM10 and the six weather variables (14 inputs) improves this slightly, on all three periods, to $0.921 \pm 0.002$. The other 31 variables (such as ozone, aerosol optical depth, clouds, radiation and soil) do not help ($0.915 \pm 0.003$ with all 45 inputs), so the 14 inputs are retained.
+We next tried other window lengths and input sets. There is little difference between windows of 12, 24 and 48 hours: validation NSE $0.920 \pm 0.001$, $0.921 \pm 0.002$ and $0.921 \pm 0.003$ (test 0.895, 0.897 and 0.894). As the information relevant two hours ahead lies in the most recent hours, which all these windows contain, we keep 24 hours, one day, as in Task~2. The input set matters more: PM2.5 and the six calendar variables alone give a validation NSE of $0.913 \pm 0.002$; adding PM10 and the six weather variables (14 inputs) improves this slightly, on all three periods, to $0.921 \pm 0.002$. The other 31 variables (such as ozone, aerosol optical depth, clouds, radiation and soil) do not help ($0.915 \pm 0.003$ with all 45 inputs), so the 14 inputs are retained.
 
 \subsubsection{Final Model on the Test Set}
 
@@ -186,19 +187,19 @@ Validation & 0.927 & 0.926 & 5.77 & 8.68 & +0.029 \ [+0.022, +0.039] \\
 Extra test 2026 & 0.890 & 0.889 & 6.25 & 9.99 & +0.027 \ [+0.020, +0.034] \\
 \bottomrule
 \end{tabular}
-\caption{Final model of Task~1 on the validation, test and 2026 periods.}
+\caption{Final GRU + attention model on the validation, test and 2026 periods.}
 \label{tab:t1-final}
 \end{table}
 
-The NSE on the test period is 0.902, that is, the model accounts for 90\% of the variability of PM2.5 two hours ahead. The average error is 6.6~\pmu\ (MAE) and the RMSE 10.1~\pmu, which corresponds to reductions of 58\% in the MSE of persistence and 16\% in that of linear regression. None of the three 95\% confidence intervals for the improvement over linear regression contains zero. There is little bias, as shown by the very similar \Rsq\ and NSE (0.905 and 0.902). Performance in 2026, a period not used in any way to choose the data, models or parameters, is very similar (NSE 0.889), indicating good generalisation to a new year.
+The NSE on the test period is 0.902, that is, the model accounts for 90\% of the variability of PM2.5 two hours ahead. The average error is 6.6~\pmu\ (MAE) and the RMSE 10.1~\pmu, which corresponds to reductions of 58\% in the MSE of persistence and 16\% in that of linear regression. None of the three 95\% confidence intervals for the improvement over linear regression contains zero. There is little bias, as shown by the very similar \Rsq\ and NSE (0.905 and 0.902). Performance in 2026, a period never used to choose data, models or settings, is very similar (NSE 0.889).
 
-Averaged over the test set, the attention weights are largest for the first few and the last few hours of the 24-hour window and smallest for the intermediate hours. For samples with pollution two hours ahead (PM2.5 above 75~\pmu), there is rather more weight on the last three hours, 14.5\% in total compared with 12.5\% for all samples, so the model pays more attention to the recent evolution of PM2.5 when pollution is building up. Figure~\ref{fig:t1-err} shows the MAE for each hour of the target, compared with linear regression (left), and the forecasts against the observations (right).
+Averaged over the test set, the attention weights are largest for the earliest hours of the window, smallest in the middle and close to equal (1/24) for the last hours. When PM2.5 exceeds 75~\pmu\ two hours ahead, the last three hours receive 14.5\% of the weight, against 12.5\% (the equal share) for all samples, so the model attends more to the recent evolution of PM2.5 when pollution builds up. Figure~\ref{fig:t1-err} shows the MAE by target hour, compared with linear regression (left), and the forecasts against the observations (right).
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.78\linewidth]{task1_errors.png}
-\caption{MAE by hour of the target and forecasts against observations in Task~1 (test set).}
+\caption{MAE by target hour and two-hour forecasts against observations (test set).}
 \label{fig:t1-err}
 \end{figure}
 
-The model is least accurate for targets at 19:00 and 20:00, when PM2.5 tends to increase rapidly in the evening: the MAE is then about 12~\pmu, compared with 2.5--3~\pmu\ for most hours around midday. There is also a small maximum at 07:00--09:00, around 07:00, when the next set of CAMS forecasts enters the archive; although 07:00 and 19:00 account for only 8.3\% of the samples, they account for 17.3\% of the total squared error. Relative to linear regression, the largest improvements are overnight and in the morning. The plot of forecasts against observations (right) shows that large values are under-forecast: for all hours with an observation above 75~\pmu\ the average error is $-8.5$~\pmu\ ($-9.6$ for linear regression), and the overall regression coefficient of forecast on observation is 0.87. A model that minimises the squared error under-forecasts when it is uncertain, as it is before sharp increases.
+The model is least accurate for targets at 19:00 and 20:00, when PM2.5 tends to increase rapidly in the evening: the MAE is then about 12~\pmu, compared with 2.5--3~\pmu\ for most hours around midday. There is also a small maximum at 07:00--09:00, around the switch of CAMS forecast runs at 07:00; although 07:00 and 19:00 account for only 8.3\% of the samples, they account for 17.3\% of the total squared error. Relative to linear regression, the largest improvements are overnight and in the morning. The right panel shows that large values are under-forecast: for all hours with an observation above 75~\pmu\ the average error is $-8.5$~\pmu\ ($-9.6$ for linear regression), and the overall regression coefficient of forecast on observation is 0.87. A model that minimises the squared error under-forecasts when uncertain, as before sharp increases.

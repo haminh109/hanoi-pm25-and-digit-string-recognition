@@ -12,11 +12,12 @@ Thư mục này là mã nguồn của `FinalReport_Group2.pdf`, báo cáo cuối
   - Part 2 đánh số theo outline của cô: 1., 1.1., …
 - **Hình và bảng:** caption ngắn, cỡ 10pt, đặt dưới cả hình lẫn bảng. Sơ đồ TikZ dùng bảng màu xanh/navy như sơ đồ của Group 6.
 - **Nội dung:** văn bản không nhắc tên file, file code hay đường dẫn; chỉ giữ các link tải dữ liệu mà outline yêu cầu (Open-Meteo, MNIST, QMNIST).
-- **Caption:** nhãn "Figure x", "Table x" in đậm.
-- **Tài liệu tham khảo:** kiểu IEEE, 30 mục (không liệt kê slide bài giảng).
+- **Caption:** nhãn "Figure x", "Table x" in đậm. Caption không có mũi tên ↑/↓, không ghi vị trí kiểu "(left)", "(right)", không ghi tên task (Task 1, 2, 3) và không dùng cụm "data set"; mỗi mục trong List of Figures và List of Tables nằm trên một dòng; mũi tên chỉ đặt ở tiêu đề cột của bảng, còn vị trí các phần của hình được giải thích trong đoạn văn.
+- **Cách viết:** không nhắc tới chương của bài giảng ("Chapter …") hay mã thí nghiệm (E1, E2, …); khi cần thì dẫn tới mục của báo cáo (vd. "Part 1, Section V"). Chữ nghiêng chỉ dùng cho tên đề tài sau nhãn "Title:" ở ba mục Problem Description, và cho tên tạp chí, hội nghị trong References theo kiểu IEEE.
+- **Tài liệu tham khảo:** kiểu IEEE, 31 mục, đánh số theo thứ tự trích dẫn lần đầu (không liệt kê slide bài giảng).
 - **Trang đầu:** sau trang bìa là mục lục, List of Figures và List of Tables, mỗi phần một trang, chữ 12pt như mục lục.
-- **Số trang:** phần nội dung từ Part 1 đến hết Part 3 (Conclusion) là 30 trang, đánh số 1–30; References ở trang 31–32. Cả file PDF có 36 trang (thêm bìa, mục lục, List of Figures, List of Tables). Bài có 13 hình và 19 bảng.
-- **Hình và bảng trong mạch văn:** mỗi hình/bảng có câu dẫn trước nó và ít nhất một đoạn diễn giải sau nó; không có hai hình/bảng nào đứng liền nhau. Hình/bảng đặt bằng `[!htb]`: nằm ngay tại chỗ nếu đủ chỗ, nếu không thì lên đầu trang sau.
+- **Số trang:** phần nội dung từ Part 1 đến hết Part 3 (Conclusion) là 30 trang, đánh số 1–30; References ở trang 31–32. Cả file PDF có 36 trang (thêm bìa, mục lục, List of Figures, List of Tables). Bài có 14 hình và 19 bảng.
+- **Hình và bảng trong mạch văn:** mỗi hình/bảng có câu dẫn trước nó và ít nhất một đoạn diễn giải sau nó; không có hai hình/bảng nào đứng liền nhau. Hình/bảng đặt bằng `[!htb]`: nằm ngay tại chỗ nếu đủ chỗ, nếu không thì lên đầu trang sau. Riêng Table 13 và Table 18 dùng `[!b]` (cuối trang, ngay sau câu dẫn) để không lọt sang mục sau.
 
 ## Cách biên dịch
 
@@ -40,7 +41,7 @@ Báo cáo cần **XeLaTeX**, vì dùng `fontspec` và `unicode-math`.
 | `part2_task1.tex`, `part2_task2.tex`, `part2_task3.tex` | Part 2: ba task, theo đúng các mục trong outline của cô |
 | `part3_conclusion.tex`, `references.tex` | Part 3 (kết luận) và tài liệu tham khảo |
 | `fig/` | hình kết quả (PNG), vẽ lại từ kết quả đã lưu của các notebook, nhãn tiếng Anh. Bản 30 trang không dùng hết; các hình còn lại được giữ để có thể đưa lại vào báo cáo khi cần |
-| `tikz/` | các sơ đồ vẽ bằng TikZ: mỗi file `*.tex` biên dịch riêng ra `*.pdf` mà báo cáo dùng; bảng màu nằm trong `head.tex` |
+| `tikz/` | các sơ đồ vẽ bằng TikZ: mỗi file `*.tex` biên dịch riêng ra `*.pdf` mà báo cáo dùng; bảng màu nằm trong `head.tex`. Sơ đồ mô hình chính của ba task là `task1_model_en`, `task2_model_en` và `task3_model_en`; sơ đồ Task 3 dùng ảnh mẫu `sample_20369.png` |
 | `logo/` | logo NEU trên trang bìa |
 
 ## Quy ước trong bảng

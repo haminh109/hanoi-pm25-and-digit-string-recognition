@@ -109,6 +109,8 @@ Notebook `05_task3_model.ipynb` có thêm phân tích lỗi và bản đồ atte
 ├── 01_task1_2_data.ipynb        Task 1–2: dữ liệu dùng chung, cách chia, chu kỳ ngày, đoạn lỗi 12/2022, bước gãy CAMS
 ├── 02_task1_model.ipynb         Task 1: mô hình mốc, 5 mô hình RNN, thí nghiệm E1–E3, mô hình cuối, attention, phân tích lỗi
 ├── 03_task2_model.ipynb         Task 2: 3 mô hình Encoder–Decoder, thí nghiệm E4–E5, chọn đầu vào, mô hình cuối, attention
+├── task1_model.py               Task 1: các mô hình RNN dạng script (huấn luyện + đánh giá), thêm GRU học phần thay đổi không attention
+├── task2_model.py               Task 2: 3 mô hình Encoder–Decoder dạng script (huấn luyện + đánh giá theo từng bước)
 ├── task1_2_outputs/
 │   ├── figures/, results/       hình và bảng kết quả Task 1–2 (CSV, JSON)
 │   └── models/                  lịch sử huấn luyện từng epoch; trọng số không đăng kèm

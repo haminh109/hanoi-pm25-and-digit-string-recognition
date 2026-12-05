@@ -36,17 +36,10 @@
 % ---------------- legend
 \node[font=\footnotesize, text=ink2, align=left, anchor=north west, text width=15.2cm] (legend) at (-1.2,-3.15) {%
 \textbf{Decoder step $k$} receives $[\,$PM2.5 of the previous step$\,;\ \sin/\cos$ time features of hour $t+k\,;\ \mathbf{c}_k\,]$ and the state $\mathbf{s}_{k-1}$; it outputs $[\mathbf{s}_k; \mathbf{c}_k]$ $\to$ Dropout 0.2 $\to$ Dense(1) $\to \hat y$ at $t+k$.\\
-{\color{warm}\textbf{Dashed arrows:}} in training the decoder receives the \emph{true} PM2.5 of the previous step (teacher forcing); when forecasting it receives its own forecast $\hat y$ of the previous step. Step 1 always receives PM2.5 at $t$.};
+{\color{warm}\textbf{Dashed arrows:}} in training the decoder receives the true PM2.5 of the previous step (teacher forcing); when forecasting it receives its own forecast $\hat y$ of the previous step. Step 1 always receives PM2.5 at $t$. The final forecast is the mean of five runs of this model (seeds 0--4), each converted to µg/m³.};
 \begin{scope}[on background layer]
 \node[draw=ink2, dashed, sharp corners, fit=(in)(att)(o5)(legend), inner xsep=8pt, inner ysep=8pt] (single) {};
 \end{scope}
-\node[anchor=south west, font=\small\bfseries, text=ink] at ([yshift=1pt]single.north west) {One model: Seq2Seq GRU + attention (50,178 parameters)};
-% ---------------- average of 5 seeds
-\node[box, text width=4.6cm, minimum height=1.1cm, below=1.25cm of single.south west, anchor=north west, xshift=0.1cm] (seeds) {5 training runs of the model above\\(seeds 0--4), each converted to µg/m³};
-\node[box, text width=3.2cm, minimum height=1.1cm, right=1.0cm of seeds] (avg) {\textbf{Average}\\of the 5 forecasts};
-\node[res, text width=3.6cm, minimum height=1.1cm, right=0.9cm of avg] (final) {\textbf{Final forecast}\\PM2.5 at $t+1 \dots t+5$};
-\draw[arr] (seeds) -- (avg);
-\draw[arr] (avg) -- (final);
-\node[anchor=south west, font=\small\bfseries, text=ink] at ([yshift=4pt]seeds.north west) {Final model: average of 5 seeds};
+\node[anchor=south west, font=\small\bfseries, text=ink] at ([yshift=1pt]single.north west) {Main model: Seq2Seq GRU + attention (50,178 parameters)};
 \end{tikzpicture}
 \end{document}

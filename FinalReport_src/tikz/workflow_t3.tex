@@ -10,10 +10,10 @@
 \node[wstep] (s3) at (7.7,0) {\textbf{Check and preprocess}\\{\footnotesize verify writers and leakage; right-pad to $32 \times 256$; tokens \tok{bos}, \tok{eos}, \tok{pad}}};
 \node[wstep] (s4) at (11.55,0) {\textbf{Train}\\{\footnotesize CNN + BiLSTM + attention decoder; teacher forcing; early stopping on validation}};
 % ---------------- row 2
-\node[wstep] (s5) at (11.55,-2.85) {\textbf{Decode}\\{\footnotesize greedy search (beam search compared in E7)}};
+\node[wstep] (s5) at (11.55,-2.85) {\textbf{Decode}\\{\footnotesize greedy search (beam search also compared)}};
 \node[test, text width=3.6cm] (s6) at (7.5,-2.85) {\textbf{Evaluate on test}\\{\footnotesize sequence accuracy, CER, length accuracy; \Rsq, NSE, MAE, RMSE; bootstrap CIs}};
-\node[wstep, text width=3.6cm] (s7) at (3.3,-2.85) {\textbf{Experiments}\\{\footnotesize architectures (E6), decoding (E7), seeds and ensemble, data size, augmentation}};
-\node[wstep] (s8) at (-0.75,-2.85) {\textbf{Analysis}\\{\footnotesize attention maps, errors, confidence, locked data set}};
+\node[wstep, text width=3.6cm] (s7) at (3.3,-2.85) {\textbf{Experiments}\\{\footnotesize architectures, decoding, seeds and ensemble, data size, augmentation}};
+\node[wstep] (s8) at (-0.75,-2.85) {\textbf{Analysis}\\{\footnotesize attention maps, errors, confidence}};
 \foreach \a/\b in {s1/s2, s2/s3, s3/s4} \draw[arr] (\a.east) -- (\b.west);
 \draw[arr] (s4.south) -- (s5.north);
 \foreach \a/\b in {s5/s6, s6/s7, s7/s8} \draw[arr] (\a.west) -- (\b.east);
