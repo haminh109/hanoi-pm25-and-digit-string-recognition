@@ -1,0 +1,13 @@
+keras>=3.0.0
+tensorflow
+numpy
+pandas
+pillow
+h5py
+
+# run notebooks
+matplotlib
+ipykernel
+jupyter
+
+

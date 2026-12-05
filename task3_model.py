@@ -104,7 +104,7 @@ conv_arch = ((1, 32, (2, 2)), (1, 64, (2, 2)), (2, 128, (2, 1)), (2, 256, (2, 1)
 image = keras.Input(shape=(32, 256, 1), name="image")
 x = image
 for num_convs, num_channels, pool_size in conv_arch:
-    for _ in range(num_convs):  # khối VGG (chương 5.2)
+    for _ in range(num_convs):  # khối VGG 
         x = layers.Conv2D(num_channels, (3, 3), padding="same")(x)
         x = layers.BatchNormalization()(x)
         x = layers.Activation("relu")(x)
@@ -113,8 +113,10 @@ x = layers.Permute((2, 1, 3))(x)  # (64, 2, 256): đưa chiều rộng ảnh lê
 x = layers.Reshape((64, 2 * 256))(x)  # 64 cột đặc trưng từ trái sang phải
 x = layers.Dense(256, activation="relu")(x)
 x = layers.Dropout(0.2)(x)
-bilstm = layers.Bidirectional(layers.LSTM(128, return_sequences=True, return_state=True))  # BiLSTM (chương 7)
+bilstm = layers.Bidirectional(layers.LSTM(128, return_sequences=True, return_state=True))  # BiLSTM 
+# Dãy đặc trưng H
 H, h_fw, c_fw, h_bw, c_bw = bilstm(x)
+# Trạng thái ban đầu (h0,c0) cho decoder
 h0, c0 = layers.Concatenate()([h_fw, h_bw]), layers.Concatenate()([c_fw, c_bw])  # trạng thái đầu của decoder
 encoder = keras.Model(image, [H, h0, c0], name="encoder")
 

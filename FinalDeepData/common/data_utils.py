@@ -9,55 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from PIL import Image
-
-
-# ----------------------------------------------------------------------------- Task 1-2
-
-def load_hourly(path):
-    """Đọc file hanoi_hourly_*.csv, trả về DataFrame có chỉ mục thời gian (giờ GMT+7)."""
-    df = pd.read_csv(path, parse_dates=["time"]).set_index("time")
-    step = df.index.to_series().diff().dropna().unique()
-    if len(step) != 1 or step[0] != pd.Timedelta(hours=1):
-        raise ValueError("Chuoi thoi gian khong lien mach theo tung gio")
-    return df
-
-
-def make_windows(df, feature_cols, target_col="pm2_5", lookback=48, horizons=(2,)):
-    """Cắt cửa sổ trượt cho Task 1 và Task 2.
-
-    Mẫu ở thời điểm hiện tại t:
-        X = feature_cols của các giờ t-lookback+1 ... t   (lookback giờ, tính cả giờ t)
-        y = target_col tại t+h với mỗi h trong horizons
-    Task 1: horizons=(2,)            -> PM2.5 lúc 12:00 khi hiện tại là 10:00
-    Task 2: horizons=(1, 2, 3, 4, 5) -> 5 giờ liên tiếp sau giờ hiện tại
-
-    Mỗi mẫu thuộc tập (cột split) chứa các giờ cần dự báo. Mẫu nào có nhãn nằm ở hai tập
-    (ngay chỗ giáp ranh) bị bỏ. Đầu vào được phép lấy số của tập trước vì đó là quá khứ.
-    Lưu ý: chuẩn hoá (scaler) phải fit trên mẫu train rồi mới áp cho validation, test.
-
-    Trả về dict: X (N, lookback, F) float32, y (N, len(horizons)) float32,
-                 time (N,) thời điểm hiện tại t, split (N,) "train" / "validation" / "test".
-    """
-    horizons = tuple(int(h) for h in horizons)
-    values = df[list(feature_cols)].to_numpy(np.float32)
-    target = df[target_col].to_numpy(np.float32)
-    split = df["split"].to_numpy()
-    n = len(df)
-    t = np.arange(lookback - 1, n - max(horizons))
-    windows = np.lib.stride_tricks.sliding_window_view(values, (lookback, values.shape[1]))[:, 0]
-    X = windows[t - lookback + 1]
-    y = np.stack([target[t + h] for h in horizons], axis=1)
-    first, last = split[t + min(horizons)], split[t + max(horizons)]
-    keep = first == last
-    return {
-        "X": np.ascontiguousarray(X[keep]),
-        "y": y[keep],
-        "time": df.index.to_numpy()[t[keep]],
-        "split": first[keep],
-    }
-
-
-# ----------------------------------------------------------------------------- Task 3
+# Task 3
 
 # Bộ token cho decoder: chữ số 0-9 là token 0-9
 PAD, BOS, EOS = 10, 11, 12
@@ -122,7 +74,9 @@ def augment(X, rng, noise_max=12.0, brightness=(0.8, 1.1)):
     X: (N, H, W) uint8; rng: np.random.default_rng(...). Trả về mảng uint8 mới.
     """
     Xf = X.astype(np.float32)
+    # chỉnh độ sáng
     scale = rng.uniform(*brightness, size=(len(X), 1, 1)).astype(np.float32)
+    # chỉnh nhiễu ảnh
     sigma = rng.uniform(0, noise_max, size=(len(X), 1, 1)).astype(np.float32)
     Xf = Xf * scale + rng.normal(0, 1, size=X.shape).astype(np.float32) * sigma
     return np.clip(Xf, 0, 255).astype(np.uint8)

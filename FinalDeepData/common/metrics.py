@@ -32,17 +32,6 @@ def regression_report(obs, pred):
     return {"R2": r2(obs, pred), "NSE": nse(obs, pred), "MAE": mae(obs, pred), "RMSE": rmse(obs, pred)}
 
 
-def seq2seq_report(obs, pred):
-    """Task 2: obs, pred có dạng (N, 5).
-
-    Trả về hai cách tính: theo từng bước (danh sách 5 dict) và gộp chung (trải phẳng N x 5 cặp).
-    R² và NSE gộp chung không bằng trung bình của 5 giá trị theo bước, nên ghi rõ cách tính.
-    """
-    obs, pred = np.asarray(obs, float), np.asarray(pred, float)
-    per_step = [regression_report(obs[:, k], pred[:, k]) for k in range(obs.shape[1])]
-    return {"per_step": per_step, "pooled": regression_report(obs.ravel(), pred.ravel())}
-
-
 # ----------------------------------------------------------------------------- Task 3
 
 def sequence_accuracy(true, pred):

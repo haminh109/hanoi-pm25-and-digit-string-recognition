@@ -18,3 +18,5 @@ task3_outputs/models/old_v1_v2/
 # Task 1-2: dự báo đã lưu tạm của từng mô hình (notebook tự tạo lại từ trọng số)
 task1_2_outputs/preds/
 
+.venv/
+

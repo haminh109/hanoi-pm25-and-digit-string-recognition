@@ -265,9 +265,9 @@ def create_split(pool, images, name, count, seed, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "data" / "mnist_sequences_v3"))
-    ap.add_argument("--train", type=int, default=20000)
-    ap.add_argument("--validation", type=int, default=2000)
-    ap.add_argument("--test", type=int, default=2000)
+    ap.add_argument("--train", type=int, default=60000)
+    ap.add_argument("--validation", type=int, default=10000)
+    ap.add_argument("--test", type=int, default=10000)
     args = ap.parse_args()
 
     out = Path(args.out)
